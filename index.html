@@ -1679,23 +1679,7 @@ async function buildMonth(){
   loadFromCloud();
 }
 
-function loadSample(){
-  document.getElementById("month").value = "2026-12";
-  activeMonth = "2026-12";
-  rows = daysInMonth("2026-12");
-  const now = Date.now();
-  const map = {
-    "2026-12-01":["730","2106"], "2026-12-02":["730","2106"], "2026-12-03":["730","2106"],
-    "2026-12-04":["730","1806"], "2026-12-07":["830","2106"], "2026-12-08":["730","2106"],
-    "2026-12-09":["730","2106"], "2026-12-10":["730","2106"], "2026-12-11":["730","1806"],
-    "2026-12-14":["730","2136"], "2026-12-15":["730","2106"], "2026-12-16":["730","2106"],
-    "2026-12-17":["730","2106"], "2026-12-18":["730","1706"],
-  };
-  rows.forEach(r=>{ if(map[r.date]){ r.in=map[r.date][0]; r.out=map[r.date][1]; r.u=now; }});
-  render();
-  if(currentUser){ clearTimeout(saveTimer); saveToCloud(); }
-  else setSyncStatus("樣本已載入，登入後撳「儲存到帳戶」保存");
-}
+function loadSample(){}
 
 function clearAll(){
   // 不可還原嘅操作：先顯示 app 內確認對話框，用戶揀「確定清空」先會真正清空
