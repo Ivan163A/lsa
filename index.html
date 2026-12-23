@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>🍱 計算器</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=41">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=41">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="🍱 計算器">
+<meta name="theme-color" content="#2563eb">
+<style>
+:root{--bg:#eef2f7;--bg1:#dbeafe;--card:#fff;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;--blue:#1d4ed8;--blue2:#2563eb;--ok:#15803d;--okbg:#dcfce7;--no:#b45309;--nobg:#fef3c7;--off:#94a3b8;--radius:16px;--shadow:0 8px 24px rgba(15,23,42,.06)}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,var(--bg1) 0,var(--bg) 220px);color:var(--text);padding:24px 16px 48px}
+.wrap{max-width:1120px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:28px;margin:0;letter-spacing:.02em}
+.sub{color:#334155;font-size:13px;margin-top:6px;line-height:1.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.authbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.authbar .grow{flex:1;min-width:220px;font-size:14px}
+button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 16px;font-size:14px;cursor:pointer;transition:.15s}
+button:hover{border-color:#cbd5e1;background:#f8fafc}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+button.primary:hover{background:var(--blue2)}
+button.danger{color:#b91c1c}
+input,select{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;background:var(--card);color:var(--text)}
+input:focus{outline:2px solid #bfdbfe;border-color:var(--blue2)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toolbar label{font-size:14px;color:#334155;display:flex;gap:8px;align-items:center}
+.spacer{flex:1}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:12px;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat span{color:var(--muted);font-size:12.5px}
+.stat b{display:block;font-size:30px;margin-top:4px;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:860px}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:center;white-space:nowrap}
+th{background:#f1f5f9;color:#475569;font-weight:600;position:sticky;top:0;z-index:1}
+tbody tr:hover{background:#f8fafc}
+td.date{text-align:left;font-variant-numeric:tabular-nums;font-weight:600}
+td.num{font-variant-numeric:tabular-nums}
+tr.off td{color:var(--off);background:#fcfcfd}
+.pill{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.no{background:var(--nobg);color:var(--no)}
+.pill.blue{background:#dbeafe;color:var(--blue)}
+input.time{width:78px;text-align:center;font-variant-numeric:tabular-nums}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.day{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.day.off{background:#fcfcfd;color:var(--off)}
+.day-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.day-head .date{font-weight:700;font-size:15px}
+.day-head .wd{color:var(--muted);font-size:12.5px}
+.day-head .spacer{flex:1}
+.day-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.day-inputs label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.day-inputs input{width:100%;text-align:center;font-size:16px;padding:10px}
+.day-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:12px;font-size:12.5px;color:#475569}
+.day-meta b{color:var(--text);font-variant-numeric:tabular-nums}
+.day-status{margin-top:10px;font-size:13px}
+@media(max-width:700px){.days{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}.stat b{font-size:24px}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
+.cal-head{text-align:center;font-size:12px;color:var(--muted);font-weight:700;padding:4px 0}
+.cal-cell{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;cursor:pointer;background:var(--card);min-height:74px}
+.cal-cell.today{background:var(--bg1)}
+.cal-cell .today-tag{font-size:9px;font-weight:800;color:var(--blue);line-height:1}
+.cal-cell.selected{outline:2px solid var(--blue2)}
+.cal-cell.warn{border-color:#dc2626;background:#fef2f2}
+.cal-cell .d{font-weight:800;font-size:15px}
+.cal-cell .lsa{font-size:14px;line-height:1.2}
+.cal-cell .earn{font-size:11.5px;font-weight:700;line-height:1.3}
+.cal-cell .cum{font-size:11px;color:var(--muted)}
+.plus{color:#16a34a}.minus{color:#dc2626}
+.time-block{margin-top:12px}
+.time-block .tb-label{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip-row button{padding:10px 18px;font-size:16px;font-variant-numeric:tabular-nums}
+.chip-row button.active{background:var(--blue2);color:#fff;border-color:var(--blue2);font-weight:700}
+.chip-row select{flex:1;min-width:130px;text-align:center;font-size:16px;padding:10px}
+.chip-row input{width:104px;text-align:center;font-size:16px;padding:10px}
+.type-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.type-row button{padding:8px 14px;font-size:13.5px}
+.type-row button.active{background:var(--blue2);color:#fff;border-color:var(--blue2);font-weight:700}
+.selects{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.selects label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.selects select{width:100%;text-align:center;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+.ot-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.ot-inputs label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.ot-inputs input{width:100%;text-align:center;font-size:16px;padding:10px}
+.day.today{border:2px solid var(--blue2);box-shadow:0 0 0 3px #dbeafe}
+.day.warn{border:2px solid #dc2626;background:#fef2f2}
+.warn-banner{background:#dc2626;color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13.5px;margin-top:10px;text-align:center}
+.dead-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.dead-row label{font-size:14px;display:flex;gap:8px;align-items:center}
+.dead-row input{width:110px;text-align:center;font-size:16px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:8px;line-height:1.7}
+@media(max-width:700px){body{padding:14px 10px 36px}h1{font-size:23px}.card{padding:14px}}
+body[data-theme="green"]{--bg:#ecfdf5;--bg1:#bbf7d0;--blue:#15803d;--blue2:#16a34a;--line:#bbf7d0}
+body[data-theme="purple"]{--bg:#f5f3ff;--bg1:#ddd6fe;--blue:#6d28d9;--blue2:#7c3aed;--line:#ddd6fe}
+body[data-theme="dark"]{--bg:#0f172a;--bg1:#1e293b;--card:#1e293b;--line:#334155;--text:#f1f5f9;--muted:#94a3b8;--blue:#2563eb;--blue2:#3b82f6;--off:#64748b}
+body[data-theme="dark"] .sub,body[data-theme="dark"] .day-meta,body[data-theme="dark"] .toolbar label{color:#cbd5e1}
+body[data-theme="dark"] .cal-cell.today{background:#1e3a5f}
+body[data-theme="dark"] .day.off{background:#16202f}
+.theme-row{display:flex;gap:8px;align-items:center}
+.theme-dot{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid transparent}
+.theme-dot.active{border-color:var(--text);transform:scale(1.12)}
+details.card{padding:0}
+details.card summary{cursor:pointer;padding:14px 18px;font-weight:700;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"▸";color:var(--muted)}
+details.card[open] summary::after{content:"▾"}
+details.card .details-body{padding:0 18px 16px}
+@media(max-width:700px){
+  body{padding:8px 6px 24px}
+  header{margin-bottom:8px;gap:6px}
+  h1{font-size:19px}
+  .sub{font-size:11px;margin-top:2px;line-height:1.4}
+  .theme-dot{width:24px;height:24px}
+  .card{padding:10px;margin-bottom:8px;border-radius:12px}
+  details.card summary{padding:10px 12px;font-size:13.5px}
+  details.card .details-body{padding:0 12px 12px}
+  .summary{gap:6px}
+  .stat{padding:8px 10px;border-radius:10px}
+  .stat span{font-size:11px}
+  .stat b{font-size:20px;margin-top:2px}
+  .cal{gap:3px;margin:6px 0}
+  .cal-cell{min-height:58px;padding:3px 1px;border-radius:8px}
+  .cal-cell .d{font-size:13px}
+  .cal-cell .lsa{font-size:11px}
+  .cal-cell .earn{font-size:10.5px}
+  .cal-cell .cum{font-size:9.5px}
+  .day{padding:10px}
+  .type-row button,.chip-row button{padding:8px 12px;font-size:14px}
+  .chip-row input{width:92px;padding:8px;font-size:15px}
+  .chip-row select{padding:8px;font-size:15px}
+  .ot-inputs input{padding:8px;font-size:15px}
+  .hint{font-size:11.5px;padding:8px}
+  footer{font-size:11px}
+}
+/* ===== 精緻打磨 ===== */
+html{scroll-behavior:smooth}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.card{box-shadow:0 4px 20px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);transition:box-shadow .25s}
+button{transition:all .18s cubic-bezier(.4,0,.2,1)}
+button:active{transform:scale(.96)}
+.cal-cell{transition:all .18s cubic-bezier(.4,0,.2,1)}
+.cal-cell:active{transform:scale(.93)}
+.cal-cell.selected{box-shadow:0 4px 14px rgba(37,99,235,.25);transform:translateY(-1px)}
+.day{animation:none;box-shadow:0 6px 24px rgba(15,23,42,.07)}
+@keyframes dayIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.stat{transition:transform .2s}
+.stat:active{transform:scale(.98)}
+details.card summary{transition:background .2s;border-radius:12px}
+input,select{transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{box-shadow:0 0 0 3px var(--bg1)}
+h1 .grad{background:linear-gradient(90deg,var(--blue),var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-theme="dark"] h1 .grad{background:linear-gradient(90deg,#60a5fa,#a78bfa);-webkit-background-clip:text;background-clip:text}
+.pill{letter-spacing:.02em}
+.theme-dot{transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.theme-dot:active{transform:scale(1.25)}
+.warn-banner{animation:pulseWarn 1.6s ease-in-out infinite}
+@keyframes pulseWarn{0%,100%{opacity:1}50%{opacity:.82}}
+@media(max-width:700px){
+  .cal-cell{border-radius:9px}
+  .day{border-radius:16px}
+  .stat b{letter-spacing:-.01em}
+}
+.summary-bar{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 6px 18px rgba(37,99,235,.25)}
+.summary-bar .big{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.summary-bar .detail{font-size:12.5px;opacity:.92}
+.summary-bar .amount{font-size:22px;font-weight:800}
+/* ===== 立體主題＋仿書紙 ===== */
+body[data-theme="paper"]{--bg:#f3ead3;--bg1:#e8dcc0;--card:#fffdf4;--line:#ddd0ae;--text:#3f3423;--muted:#8a7a5c;--blue:#92400e;--blue2:#b45309;--off:#b8a888}
+body[data-theme="paper"]{font-family:Georgia,"Noto Serif TC","Songti TC",serif;background:repeating-linear-gradient(180deg,#f7f0dd 0,#f7f0dd 27px,#efe3c8 28px)}
+body[data-theme="paper"] .card{box-shadow:0 2px 0 #e3d5b3,0 8px 20px rgba(120,90,40,.12)}
+.theme-dot{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75),transparent 42%),var(--dot,#2563eb);box-shadow:0 3px 8px rgba(15,23,42,.3),inset 0 -3px 6px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.5)}
+button.primary,.type-row button.active,.chip-row button.active{background:linear-gradient(180deg,var(--blue2),var(--blue));box-shadow:0 4px 12px rgba(37,99,235,.3),inset 0 1px 0 rgba(255,255,255,.35)}
+.cal-cell{box-shadow:0 2px 6px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.7)}
+.summary-bar{background:linear-gradient(160deg,var(--blue2),var(--blue) 60%,#1e3a8a);box-shadow:0 8px 22px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.3)}
+body[data-theme="paper"] .summary-bar{background:linear-gradient(160deg,#b45309,#92400e 60%,#78350f)}
+body[data-theme="green"] .summary-bar{background:linear-gradient(160deg,#16a34a,#15803d 60%,#14532d)}
+body[data-theme="purple"] .summary-bar{background:linear-gradient(160deg,#7c3aed,#6d28d9 60%,#4c1d95)}
+body[data-theme="dark"] .summary-bar{background:linear-gradient(160deg,#3b82f6,#2563eb 60%,#172554)}
+/* 縮細標題區（手機＋桌面） */
+header{margin-bottom:10px}
+h1{font-size:22px}
+.sub{font-size:11.5px;margin-top:2px;line-height:1.45}
+@media(max-width:700px){h1{font-size:17px}.sub{font-size:10.5px}}
+.days{grid-template-columns:minmax(320px,640px)}
+/* ===== 標籤頁 Tabs ===== */
+.tabbar{display:flex;gap:4px;align-items:flex-end;padding:0 6px;margin-bottom:0}
+.tabbar button{flex:1;border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:var(--bg1);color:var(--muted);padding:9px 4px;font-size:13px;font-weight:600;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabbar button.active{background:var(--card);color:var(--text);opacity:1;padding:12px 4px 10px;box-shadow:0 -4px 14px rgba(15,23,42,.08);position:relative;z-index:2}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:dayIn .3s cubic-bezier(.22,1,.36,1)}
+.tab-wrap .card{border-radius:0 0 16px 16px;margin-bottom:10px}
+@media(max-width:700px){.tabbar button{font-size:12px;padding:8px 2px}.tabbar button.active{padding:11px 2px 9px}}
+.scroll-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroll-row::-webkit-scrollbar{display:none}
+.scroll-row button{flex:0 0 auto;padding:10px 16px;font-size:15px;font-variant-numeric:tabular-nums;border-radius:999px}
+.scroll-row button.active{background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;border-color:var(--blue);font-weight:700;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.scroll-row input{flex:0 0 104px;width:104px;text-align:center;font-size:15px;padding:10px;border-radius:999px}
+.leave-panel{margin-top:10px;border:1px dashed var(--line);border-radius:14px;padding:12px;background:var(--bg)}
+.leave-panel .lp-title{font-size:12.5px;color:var(--muted);margin:8px 0 6px}
+.leave-panel .lp-title:first-child{margin-top:0}
+#saveMark{position:fixed;left:12px;bottom:14px;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:11.5px;color:var(--muted);box-shadow:0 4px 14px rgba(15,23,42,.12);opacity:0;transition:opacity .3s;pointer-events:none}
+#saveMark.show{opacity:1}
+#topBtn{position:fixed;right:14px;bottom:14px;z-index:50;width:46px;height:46px;border-radius:50%;font-size:19px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;border:0;box-shadow:0 6px 18px rgba(37,99,235,.4);opacity:0;pointer-events:none;transition:all .25s;transform:translateY(8px)}
+#topBtn.show{opacity:1;pointer-events:auto;transform:none}
+#tutorialOverlay{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:18px}
+#tutorialOverlay.show{display:flex}
+.tutorial-card{background:var(--card);color:var(--text);border-radius:22px;max-width:420px;width:100%;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.3);animation:cardIn .35s cubic-bezier(.2,.9,.3,1.2)}
+.tutorial-card h2{margin:0 0 4px;font-size:20px}
+.tutorial-card .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.tutorial-card li{margin:10px 0;font-size:14.5px;line-height:1.55}
+.tutorial-card ul{padding-left:20px;margin:0}
+.tutorial-card .start{width:100%;margin-top:18px;padding:13px;border:0;border-radius:14px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+#helpBtn{width:24px;height:24px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;font-size:13px;padding:0;vertical-align:middle;margin-left:8px}
+
+body[data-theme="ios"]{--bg:#f2f2f7;--bg1:#e5e5ea;--card:#ffffff;--line:#e5e5ea;--text:#000000;--muted:#8e8e93;--blue:#007aff;--blue2:#0a84ff;font-family:-apple-system,"SF Pro Text","Noto Sans TC",sans-serif;background:#f2f2f7}
+body[data-theme="ios"] .card{border:0;border-radius:20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+body[data-theme="ios"] .summary-bar{background:linear-gradient(135deg,#007aff,#5856d6);border-radius:18px}
+body[data-theme="ios"] .cal-cell{border:0;background:#f2f2f7;border-radius:14px}
+body[data-theme="ios"] .cal-cell.today{background:#007aff;color:#fff}
+body[data-theme="ios"] .cal-cell.today .cum{color:#fff}
+body[data-theme="material"]{--bg:#fef7ff;--bg1:#f3edf7;--card:#f3edf7;--line:#cac4d0;--text:#21005d;--muted:#49454f;--blue:#6750a4;--blue2:#7f67be;font-family:Roboto,"Noto Sans TC",sans-serif;background:#fef7ff}
+body[data-theme="material"] .card{border:0;border-radius:28px;box-shadow:none}
+body[data-theme="material"] .summary-bar{background:#6750a4;border-radius:24px}
+body[data-theme="material"] .cal-cell{background:#fff;border:1px solid #cac4d0;border-radius:16px}
+body[data-theme="material"] .cal-cell.today{background:#eaddff;border-color:#6750a4}
+body[data-theme="material"] button{border-radius:999px}
+body[data-theme="iosdark"]{--bg:#000000;--bg1:#1c1c1e;--card:#1c1c1e;--line:#2c2c2e;--text:#ffffff;--muted:#98989f;--blue:#0a84ff;--blue2:#409cff;--off:#636366;font-family:-apple-system,"Noto Sans TC",sans-serif;background:#000}
+body[data-theme="iosdark"] .card{border:0;border-radius:20px}
+body[data-theme="iosdark"] .summary-bar{background:linear-gradient(135deg,#0a84ff,#bf5af2);border-radius:18px}
+body[data-theme="iosdark"] .cal-cell{background:#2c2c2e;border:0;border-radius:14px}
+body[data-theme="iosdark"] .cal-cell.today{background:#0a84ff}
+body[data-theme="iosdark"] .day.off{background:#141416}
+body[data-theme="iosdark"] .sub,body[data-theme="iosdark"] .day-meta,body[data-theme="iosdark"] .toolbar label{color:#c7c7cc}
+.claim-banner{margin:10px 0;padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px}
+.claim-banner.ok{background:#dcfce7;color:#166534}
+.claim-banner.no{background:#fee2e2;color:#991b1b}
+#refreshBtn{position:fixed;top:12px;right:12px;z-index:60;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:18px;box-shadow:0 4px 14px rgba(15,23,42,.14)}
+#refreshBtn{-webkit-tap-highlight-color:transparent;outline:none;appearance:none}
+#refreshBtn:focus{outline:none}
+#refreshBtn:active{transform:scale(.92)}
+#pullMark{position:fixed;top:8px;left:50%;transform:translate(-50%,-60px);z-index:70;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12.5px;color:var(--muted);box-shadow:0 6px 18px rgba(15,23,42,.16);transition:transform .2s;pointer-events:none}
+#pullMark.show{transform:translate(-50%,0)}
+.theme-row{margin-right:100px}
+#langBtn{position:fixed;top:12px;right:56px;z-index:60;min-width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(15,23,42,.14);padding:0 10px}
+button{-webkit-tap-highlight-color:transparent}
+button:focus:not(:focus-visible){outline:none}
+#langBtn:active,#helpBtn:active{transform:scale(.94)}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+:root{--ink:var(--text)}
+#clearMonthOverlay{position:fixed;inset:0;z-index:130;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:18px}
+#clearMonthOverlay.show{display:flex}
+#clearMonthOverlay .tutorial-card{max-width:380px}
+#clearMonthTitle{margin:0 0 10px;font-size:19px;line-height:1.4}
+#clearMonthWarn{margin:0;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:14.5px;font-weight:600;line-height:1.5}
+.clear-month-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.clear-month-actions button{width:100%;padding:14px;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer}
+#clearMonthCancel{border:1px solid var(--line);background:var(--card);color:var(--text)}
+#clearMonthCancel:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
+#clearMonthConfirm{border:1px solid #b91c1c;background:#b91c1c;color:#fff}
+#clearMonthConfirm:focus-visible{outline:3px solid #fecaca;outline-offset:2px}
+body[data-theme="muji"]{--bg:#fbfaf7;--bg1:#f4f1ea;--card:#ffffff;--line:#eae6db;--text:#4a4a4a;--muted:#a39c8d;--blue:#8a6d4b;--blue2:#8a6d4b;--off:#b5aea0;font-family:"Helvetica Neue",Arial,"Noto Sans TC",sans-serif;background:#fbfaf7;letter-spacing:.04em;font-size:14px}
+body[data-theme="muji"] .card{border:1px solid #e3ddd0;border-radius:4px;box-shadow:none}
+body[data-theme="muji"] h1{font-weight:300;letter-spacing:.28em;font-size:20px}
+body[data-theme="muji"] h1 .grad{background:none;-webkit-background-clip:initial;color:#3c3c3c}
+body[data-theme="muji"] .summary-bar{background:#f4f1ea;color:#4a4a4a;border:1px solid #eae6db;border-radius:4px;box-shadow:none}
+body[data-theme="muji"] .cal-cell{border:1px solid #e8e2d4;background:#fff;border-radius:2px;box-shadow:none}
+body[data-theme="muji"] .cal-cell.today{background:#f1ece1;color:#3c3c3c}
+body[data-theme="muji"] button{border-radius:4px;box-shadow:none}
+body[data-theme="muji"] .chip-row button.active,body[data-theme="muji"] .type-row button.active{background:#4a4a4a}
+
+#mobileBar{display:none}
+@media(max-width:700px){
+#mobileBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:80;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(15,23,42,.10)}
+#mobileStats{display:flex;justify-content:space-between;font-weight:700;font-size:15px;padding:2px 4px 8px}
+#mobileNav{display:flex;gap:8px}
+#mobileNav button{flex:1;padding:13px 0;font-size:15px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+#mobileToday{font-weight:800}
+#quickEdit{padding-top:12px}
+.qe-title{font-weight:700;text-align:center;margin-bottom:8px}
+.qe-row{display:flex;gap:8px;margin-bottom:8px}
+.qe-row button{flex:1;padding:14px 0;font-size:15px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+body{padding-bottom:340px}
+}
+
+#bigDate{display:none}
+@media(max-width:700px){
+.summary-bar .amount{display:none}
+#calendar{display:none}
+#calendar.show-cal{display:grid}
+#bigDate{display:block;background:#fffdf4;border:2px solid #c0392b;color:#c0392b;text-align:center;padding:18px 12px 14px;margin:12px 0;border-radius:4px;font-family:Georgia,"Noto Serif TC","Songti TC",serif}
+.bd-top{display:flex;justify-content:space-between;flex-wrap:nowrap;white-space:nowrap;font-size:16px;font-weight:700;letter-spacing:.1em}
+.bd-day{font-size:110px;line-height:1.05;font-weight:800}
+.bd-week{font-size:26px;font-weight:700;letter-spacing:.3em;border-top:2px solid #c0392b;border-bottom:2px solid #c0392b;padding:6px 0;margin-top:6px}
+.bd-info{font-size:16px;margin-top:8px;min-height:20px}
+#calToggle{margin-top:10px;padding:10px 22px;border:1px solid #c0392b;background:transparent;color:#c0392b;border-radius:999px;font-size:15px}
+}
+
+#nativeCal{border:0;border-radius:20px;padding:18px;width:min(92vw,380px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#nativeCal::backdrop{background:rgba(0,0,0,.35)}
+.nc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.nc-head button{width:40px;height:40px;border-radius:50%;border:0;background:#f2f2f7;font-size:20px}
+.nc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.nc-wd{font-size:12px;color:#8e8e93;padding:6px 0}
+.nc-day{aspect-ratio:1;border:0;background:transparent;border-radius:50%;font-size:16px}
+.nc-day:active{background:#e5e5ea}
+.nc-today{color:#ff3b30;font-weight:700}
+.nc-sel{background:#007aff;color:#fff}
+.nc-day{position:relative}.nc-bento{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:10px;line-height:1}
+.nc-close{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:#f2f2f7;font-size:16px}
+
+#calDialog{border:0;border-radius:20px;padding:16px;width:min(96vw,720px);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#calDialog::backdrop{background:rgba(0,0,0,.35)}
+.cd-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:17px}
+.cd-head button{width:36px;height:36px;border-radius:50%;border:0;background:#f2f2f7;font-size:16px}
+@media(max-width:700px){
+#calDialog .cal-cell{font-size:11px;padding:4px 2px;min-height:52px}
+#calDialog .cal-cell .cum{display:none}
+}
+.toolbar{flex-wrap:nowrap}.toolbar input[type="month"]{width:128px;font-size:14px}.toolbar button{padding:8px 12px}
+
+#setupDialog{border:0;border-radius:20px;padding:22px;width:min(92vw,360px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#setupDialog::backdrop{background:rgba(0,0,0,.4)}
+#setupDialog label{display:block;margin:14px 0;font-weight:600}
+#setupDialog input{display:block;width:100%;margin-top:6px;padding:13px;font-size:17px;border:1px solid var(--line);border-radius:12px;box-sizing:border-box}
+#setupDialog button{width:100%;padding:14px;font-size:16px;border-radius:12px;margin-top:8px}
+
+*{scroll-behavior:smooth}
+button{transition:transform .15s ease,background .2s ease,box-shadow .2s ease}
+button:active{transform:scale(.96)}
+.cal-cell{transition:transform .15s ease,box-shadow .2s ease}
+.cal-cell:active{transform:scale(.95)}
+dialog[open]{animation:dlgIn .28s cubic-bezier(.2,.9,.3,1.2)}
+dialog::backdrop{animation:fadeIn .25s ease}
+@keyframes dlgIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+#quickEdit:not([hidden]){animation:sheetUp .3s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes sheetUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+#bigDate{animation:fadeSlide .4s ease}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tab-pane{animation:fadeSlide .3s ease}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#mobileEditBtn .chev{display:inline-block;width:12px;height:12px;border-right:3px solid var(--blue);border-bottom:3px solid var(--blue);transform:rotate(-135deg) translate(-2px,-2px);transition:transform .3s cubic-bezier(.2,.9,.3,1.2)}
+#mobileEditBtn.open .chev{transform:rotate(45deg) translate(-2px,-2px)}
+#mobileEditBtn{background:var(--card)!important;border:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.08)}
+
+#panel-ot .stat{padding:10px 12px}
+#panel-ot .stats{gap:8px}
+#panel-ot input[type="number"]{width:110px;padding:8px}
+
+#panel-ot{padding:10px 12px}
+#panel-ot .dead-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#panel-ot .dead-row label{display:flex;align-items:center;gap:6px;font-size:14px}
+#panel-ot input[type="number"]{width:84px;padding:7px 8px;font-size:15px}
+#panel-ot .summary{margin-top:10px!important}
+#panel-ot .stat{padding:8px 10px}
+#panel-ot .stat b{font-size:20px}
+#panel-ot .stat span{font-size:12px}
+
+#mobileStats{flex-wrap:wrap}
+#msBreak{width:100%;font-size:12px;font-weight:400;color:var(--muted);padding-top:2px}
+.cal-cell{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.csv-wrap{position:relative;display:inline-block}
+#csvMenu{position:absolute;top:calc(100% + 6px);right:0;display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(15,23,42,.18);z-index:60;animation:dlgIn .25s cubic-bezier(.2,.9,.3,1.2)}
+#csvMenu[hidden]{display:none}
+#csvMenu button{font-size:20px;padding:10px 14px;border-radius:10px}
+
+#importDialog{border:0;border-radius:20px;padding:20px;width:min(94vw,560px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#importDialog::backdrop{background:rgba(0,0,0,.4)}
+#csvSample{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:11px;overflow-x:auto;white-space:pre}
+#importDialog button{padding:12px 18px;border-radius:12px;margin:8px 6px 0 0}
+
+.theme-dot{width:20px!important;height:20px!important}
+.tabs button,[data-tab]{padding:6px 8px!important;font-size:13px!important;min-height:0!important}
+
+html,body{overflow-x:hidden;max-width:100vw}
+*{box-sizing:border-box}
+img,table{max-width:100%}
+input,select,textarea{font-size:16px!important}
+
+#refreshBtn,#langBtn{top:calc(12px + env(safe-area-inset-top))!important;background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body{padding-top:calc(24px + env(safe-area-inset-top))}
+@media(max-width:700px){body{padding-top:calc(8px + env(safe-area-inset-top))}
+#panel-tools .toolbar{flex-wrap:nowrap;gap:6px}
+#panel-tools .toolbar label{min-width:0}
+#panel-tools #month{width:118px;min-width:0;padding:8px 6px}
+#panel-tools .toolbar button{padding:8px 10px}
+#panel-tools .spacer{min-width:0}}
+
+@media(min-width:701px){
+#mobileBar{display:block;position:fixed;left:16px;bottom:24px;right:auto;z-index:80;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;box-shadow:0 10px 30px rgba(15,23,42,.18)}
+#mobileStats{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:16px}
+#mobileNav,#quickEdit{display:none!important}
+
+}
+
+header,.topbar{background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;transform:none!important}
+h1 .grad{text-shadow:none!important;filter:none!important}
+
+@media(min-width:701px){
+#bigDate{display:block;background:#fffdf4;border:2px solid #c0392b;color:#c0392b;text-align:center;padding:18px 12px 14px;margin:12px auto;border-radius:4px;font-family:Georgia,"Noto Serif TC","Songti TC",serif;max-width:520px}
+.bd-top{display:flex;justify-content:space-between;font-weight:700;letter-spacing:.15em}
+#bdDay{font-size:110px;font-weight:800;line-height:1.1}
+#bdWeek{font-size:26px;letter-spacing:.4em;border-top:2px solid #c0392b;border-bottom:2px solid #c0392b;padding:8px 0}
+#bdInfo{margin-top:10px;font-size:17px}
+#bdLunar{margin-top:6px;font-size:15px}
+}
+
+#bigDate{max-width:560px}
+.bd-grid{display:grid;grid-template-columns:68px 1fr 68px;gap:10px;align-items:start}
+.bd-centre{min-width:0}
+.yiji-col{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.45;text-align:left}
+.yiji-col b{font-size:17px;margin-bottom:4px}
+#bdJi{text-align:right;align-items:flex-end}
+@media(max-width:700px){
+.bd-grid{grid-template-columns:54px 1fr 54px;gap:6px}
+.yiji-col{font-size:11.5px}
+.bd-day{font-size:78px}
+.bd-week{font-size:20px;letter-spacing:.22em}
+.bd-top{font-size:13px;letter-spacing:.04em}
+#bdLunar{font-size:13px}
+}
+
+.yiji-col{font-size:9px!important}
+.yiji-col b{font-size:11px!important}
+#bdYiJi{font-size:9px!important}
+body.vl-mode #bigDate,body.vl-mode #calendar,body.vl-mode .days{display:none!important}
+
+#panel-vl{background:#fff;color:#333;border-radius:8px;box-shadow:0 4px 6px rgba(0,0,0,.1)}
+#panel-vl .vl-balance{font-size:2.5em;color:#27ae60;font-weight:bold;margin:10px 0}
+#panel-vl .stat-row{display:flex;gap:15px;flex-wrap:wrap;margin-top:10px}
+#panel-vl .stat-box{flex:1;min-width:140px;background:#f8f9fa;border-radius:6px;padding:10px 14px}
+#panel-vl .stat-box .label{font-size:.8em;color:#888}
+#panel-vl .stat-box .value{font-size:1.3em;font-weight:bold;color:#2c3e50}
+#panel-vl .alert-warning{background:#fff3cd;color:#856404;border:1px solid #ffeeba;padding:15px;border-radius:6px;line-height:1.7;margin-top:15px}
+#panel-vl button{background:#3498db;color:#fff;border:none;border-radius:4px;padding:12px 16px;min-height:44px}
+
+
+.swipe-card-live{will-change:transform,opacity;transform-origin:50% 100%;backface-visibility:hidden}
+.swipe-stage{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.swipe-ghost{position:absolute!important;margin:0!important;box-sizing:border-box;pointer-events:none}
+.wrap.swiping .tab-panel.active{animation:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🍱 <span class="grad">計算器</span><button id="helpBtn" onclick="showTutorial()" aria-label="使用教學" title="使用教學">?</button></h1>
+    </div>
+    <div class="theme-row" aria-label="主題">
+      <button onclick="document.getElementById('themeMenu').hidden=!document.getElementById('themeMenu').hidden" title="主題">🎨</button><span id="themeMenu" hidden><button class="theme-dot" data-theme-btn="paper" style="--dot:#d9c08a" onclick="setTheme('paper')" title="仿書紙"></button>
+      <button class="theme-dot" data-theme-btn="ios" style="--dot:#007aff" onclick="setTheme('ios')" title="iOS 淺色"></button>
+      <button class="theme-dot" data-theme-btn="material" style="--dot:#6750a4" onclick="setTheme('material')" title="Android Material You"></button>
+      <button class="theme-dot" data-theme-btn="muji" style="--dot:#7f0019" onclick="setTheme('muji')" title="無印簡約"></button>
+      <button class="theme-dot" data-theme-btn="iosdark" style="--dot:#000000" onclick="setTheme('iosdark')" title="iOS 深色"></button>
+    </span></div>
+  </header>
+
+  <div class="tabbar">
+    <button data-tab="auth" onclick="showTab('auth')">帳戶</button>
+    <button data-tab="tools" onclick="showTab('tools')">月份工具</button>
+    <button data-tab="stats" class="active" onclick="showTab('stats')">🍱 統計</button>
+    <button data-tab="ot" onclick="showTab('ot')">超時</button>
+    <button data-tab="vl" onclick="showTab('vl');renderVL()">🌴 年假</button>
+  </div>
+  <div class="tab-wrap">
+  <div class="card tab-panel" id="panel-auth">
+    <div>
+    <div class="authbar">
+      <div class="grow" id="authStatus">未登入：資料只會留喺呢部裝置，註冊／登入後會自動儲存同步。</div>
+      <span class="hint" id="syncStatus" style="margin:0;border:0;background:none;padding:0"></span>
+      <button id="logoutBtn" onclick="signOut()" style="display:none">登出</button>
+    </div>
+    <div id="authForm" style="margin-top:14px">
+      <div class="toolbar">
+        <input type="email" id="authEmail" placeholder="電郵地址" autocomplete="email" style="flex:1;min-width:200px">
+        <input type="password" id="authPassword" placeholder="密碼（最少 6 位）" autocomplete="current-password" style="flex:1;min-width:160px">
+      </div>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="primary" onclick="signInEmail()">登入</button>
+        <button onclick="signUpEmail()">註冊新帳號</button>
+        <button onclick="signInGitHub()">用 GitHub 登入</button>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <div class="card tab-panel" id="panel-tools">
+    <div>
+    <div class="toolbar">
+      <label title="月份">🗓️ <input type="month" id="month" value="2026-12" onchange="buildMonth()"></label>
+      <button onclick="buildMonth()" title="重新載入" aria-label="重新載入">♻️</button>
+      <button class="primary" onclick="saveNow()" title="儲存到帳戶" aria-label="儲存到帳戶">💾</button>
+      <button class="danger" onclick="clearAll()" title="清空" aria-label="清空">🧹</button>
+      <div class="spacer"></div>
+      <span class="csv-wrap"><button class="primary" onclick="toggleCsvMenu(event)" title="CSV" aria-label="CSV">📩</button><span id="csvMenu" hidden><button onclick="exportCSV();toggleCsvMenu()">📤</button><button onclick="openImportDialog();toggleCsvMenu()">📥</button></span></span>
+      <input type="file" id="csvFile" accept=".csv,text/csv" hidden onchange="importCSV(this)">
+    </div>
+    </div>
+  </div>
+
+  <div class="card tab-panel active" id="panel-stats"><div class="summary" id="summary"></div></div>
+
+  <div class="card tab-panel" id="panel-ot">
+    <div>
+    <div class="dead-row">
+      <label>死鐘<input type="number" id="deadHours" min="0" step="0.5" value="0" onchange="onDeadChange(this.value)"></label>
+      <label>基本月薪<input type="number" id="totalSalary" min="0" step="1" value="0" onchange="onSalaryChange(this.value)"></label>
+      <label>保留生鐘<input type="number" id="retainHours" min="0" step="0.5" value="0" onchange="onRetainChange(this.value)"></label>
+    </div>
+
+    <div class="summary" id="otSummary" style="margin-top:14px"></div>
+    </div>
+  </div>
+<div class="card tab-panel" id="panel-vl"><div>
+<div>今日年假餘額</div><div class="vl-balance"><span id="vlBalance">0.00</span> 天</div>
+<div id="vlInfo" class="alert-warning"></div>
+<button onclick="document.getElementById('vlSettings').hidden=!document.getElementById('vlSettings').hidden" style="float:right">⚙️</button><div id="vlSettings" hidden><div class="dead-row">
+<label>起始日期<input type="date" id="vlStart"></label>
+<label>起始天數<input type="number" id="vlBase" step="0.5" value="0"></label>
+<label>每年天數<input type="number" id="vlYearly" step="0.5" value="22"></label>
+<label>積存上限<input type="number" id="vlCap" step="0.5" value="66"></label>
+</div>
+<button class="primary" onclick="saveVL()" style="margin-top:10px">儲存年假設定</button></div>
+<div id="vlRecords" style="margin-top:12px"></div>
+</div></div>
+  </div>
+
+  <div class="card">
+    
+<div id="bigDate">
+  <div class="bd-grid">
+    <div id="bdYi" class="yiji-col"></div>
+    <div class="bd-centre">
+      <div class="bd-top"><span id="bdYear"></span><span id="bdMonthEn"></span><span id="bdMonthZh"></span></div>
+      <div class="bd-day" id="bdDay"></div>
+      <div class="bd-week" id="bdWeek"></div>
+      <div id="bdLunar"></div><div class="bd-info" id="bdInfo"></div>
+      <button id="calToggle" onclick="toggleCalendar()">📅 月曆</button>
+    </div>
+    <div id="bdJi" class="yiji-col"></div>
+  </div>
+</div>
+<script>
+function toggleCalendar(){
+  let dlg=document.getElementById("calDialog");
+  const cal=document.getElementById("calendar");
+  if(!dlg){
+    dlg=document.createElement("dialog"); dlg.id="calDialog";
+    dlg.innerHTML='<div class="cd-head"><b>月曆</b><button onclick="closeCalDialog()">✕</button></div><div id="cdBody"></div>';
+    document.body.appendChild(dlg);
+    dlg.addEventListener("close",()=>{
+      const c=document.getElementById("calendar");
+      if(c){ c.classList.remove("show-cal"); if(window._calHome) window._calHome.appendChild(c); }
+    });
+  }
+  window._calHome=cal.parentNode;
+  document.getElementById("cdBody").appendChild(cal);
+  cal.classList.add("show-cal");
+  if(typeof dlg.showModal==="function") dlg.showModal(); else dlg.setAttribute("open","");
+}
+function closeCalDialog(){ document.getElementById("calDialog").close(); }
+// 點周邊空白關閉跳窗：按下同放開都要喺跳窗外，先算點空白。
+// 喺跳窗入面捲動／拖動再滑出外面放手，唔會誤關。
+// 首次設定跳窗要填完先走得，唔俾點空白關閉（關咗會每 3 秒自動彈返出嚟）。
+let _dlgDownOutside=false;
+function _outsideDlg(dlg,x,y){ const r=dlg.getBoundingClientRect(); return x<r.left||x>r.right||y<r.top||y>r.bottom; }
+document.addEventListener("pointerdown",e=>{
+  const dlg=e.target.closest("dialog");
+  _dlgDownOutside=!!dlg && dlg.open && dlg.id!=="setupDialog" && _outsideDlg(dlg,e.clientX,e.clientY);
+});
+document.addEventListener("click",e=>{
+  const dlg=e.target.closest("dialog");
+  const downOutside=_dlgDownOutside; _dlgDownOutside=false;
+  if(!dlg || !dlg.open || dlg.id==="setupDialog" || !downOutside) return;
+  if(_outsideDlg(dlg,e.clientX,e.clientY)) dlg.close();
+});
+function openNativeCalendar(){
+  let dlg=document.getElementById("nativeCal");
+  if(!dlg){
+    dlg=document.createElement("dialog"); dlg.id="nativeCal";
+    dlg.innerHTML='<div class="nc-head"><button onclick="ncMonth(-1)">‹</button><b id="ncTitle"></b><button onclick="ncMonth(1)">›</button></div><div class="nc-grid" id="ncGrid"></div><button class="nc-close" onclick="document.getElementById(\'nativeCal\').close()">關閉</button>';
+    document.body.appendChild(dlg);
+  }
+  window._ncYm=document.getElementById("month").value;
+  renderNativeCal();
+  if(typeof dlg.showModal==="function") dlg.showModal(); else dlg.setAttribute("open","");
+}
+function ncMonth(n){
+  const [y,m]=window._ncYm.split("-").map(Number);
+  const d=new Date(y,m-1+n,1);
+  window._ncYm=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  renderNativeCal();
+}
+function renderNativeCal(){
+  const [y,m]=window._ncYm.split("-").map(Number);
+  document.getElementById("ncTitle").textContent=y+"年"+m+"月";
+  const first=new Date(y,m-1,1).getDay();
+  const days=new Date(y,m,0).getDate();
+  const today=new Date().toLocaleDateString("en-CA");
+  let h=["日","一","二","三","四","五","六"].map(w=>'<div class="nc-wd">'+w+'</div>').join("");
+  for(let i=0;i<first;i++) h+='<div></div>';
+  const claimSet=new Set();
+  try{ if(window._ncYm===document.getElementById("month").value) compute().forEach(o=>{ if(o.lsa) claimSet.add(o.r.date); }); }catch(e){}
+  for(let d=1;d<=days;d++){
+    const ds=window._ncYm+"-"+String(d).padStart(2,"0");
+    h+='<button class="nc-day'+(ds===today?' nc-today':'')+(ds===selectedDate?' nc-sel':'')+'" onclick="ncPick(\''+ds+'\')">'+d+(claimSet.has(ds)?'<span class="nc-bento">🍱</span>':'')+'</button>';
+  }
+  document.getElementById("ncGrid").innerHTML=h;
+}
+function ncPick(ds){
+  const ym=ds.slice(0,7);
+  if(ym!==document.getElementById("month").value){ document.getElementById("month").value=ym; buildMonth(); }
+  selectDay(ds);
+  document.getElementById("nativeCal").close();
+  updateBigDate(); updateMobileBar();
+}
+function updateBigDate(){
+  try{
+    const d=new Date(selectedDate+"T12:00:00");
+    const monthsEn=["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+    const monthsZh=["一月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月"];
+    const weeks=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+    document.getElementById("bdYear").textContent=d.getFullYear();
+    document.getElementById("bdMonthEn").textContent=monthsEn[d.getMonth()];
+    document.getElementById("bdMonthZh").textContent=monthsZh[d.getMonth()];
+    document.getElementById("bdDay").textContent=d.getDate();
+    document.getElementById("bdWeek").textContent=weeks[d.getDay()];
+    if(window._bdDate!==selectedDate && typeof Lunar!=="undefined"){
+      try{
+        const lunar=Lunar.fromDate(d);
+        const TC={"开":"開","绘":"繪","齐":"齊","斋":"齋","庙":"廟","谢":"謝","订":"訂","纳":"納","问":"問","归":"歸","帐":"帳","进":"進","坟":"墳","启":"啟","钻":"鑽","寿":"壽","殓":"殮","门":"門","竖":"豎","盖":"蓋","厕":"廁","仓":"倉","桥":"橋","筑":"築","扫":"掃","饰":"飾","墙":"牆","挂":"掛","买":"買","车":"車","产":"產","佣":"傭","货":"貨","机":"機","经":"經","络":"絡","酿":"釀","铸":"鑄","种":"種","渔":"漁","结":"結","网":"網","习":"習","艺":"藝","学":"學","发":"髮","见":"見","针":"針","头":"頭","猎":"獵","会":"會","亲":"親","医":"醫","词":"詞","讼":"訟","库":"庫","诸":"諸","馀":"餘","丧":"喪","断":"斷","蚁":"蟻","涂":"塗","稠":"稠","宁":"寧","动":"動","坏":"壞","补":"補","马":"馬","财":"財","酝":"醞","养":"養","贵":"貴","疗":"療","无":"無"};
+        const tc=t=>String(t).split("").map(c=>TC[c]||c).join("");
+        document.getElementById("bdLunar").textContent="農曆 "+tc(lunar.getMonthInChinese())+"月"+tc(lunar.getDayInChinese())+" · "+lunar.getYearInGanZhi()+"年 "+lunar.getDayInGanZhi()+"日";
+        document.getElementById("bdYi").innerHTML="<b>宜</b>"+lunar.getDayYi().map(x=>"<span>"+tc(x)+"</span>").join("");
+        document.getElementById("bdJi").innerHTML="<b>忌</b>"+lunar.getDayJi().map(x=>"<span>"+tc(x)+"</span>").join("");
+        window._bdDate=selectedDate;
+      }catch(e){}
+    }
+    const r=rows.find(x=>x.date===selectedDate);
+    document.getElementById("bdInfo").textContent=r&&r.in?((r.in.slice(0,-2)||"0")+":"+r.in.slice(-2)+" – "+(r.out?(r.out.slice(0,-2)||"0")+":"+r.out.slice(-2):"")):(r&&r.type!=="work"?r.type:"");
+  }catch(e){}
+}
+setInterval(updateBigDate,1000); updateBigDate();
+
+function vlSettings(){ try{return JSON.parse(localStorage.getItem('lsa_vl')||'{}')}catch(e){return{}} }
+function renderVL(){
+  const v=vlSettings();
+  if(v.start)document.getElementById('vlStart').value=v.start;
+  ['vlBase','vlYearly','vlCap'].forEach((id,i)=>{const k=['base','yearly','cap'][i]; if(v[k]!=null)document.getElementById(id).value=v[k];});
+  const start=v.start?new Date(v.start+'T12:00:00'):new Date();
+  const today=new Date(); today.setHours(12,0,0,0); const days=Math.max(0,Math.round((today-start)/86400000));
+  const yearly=parseFloat(v.yearly)||22, cap=parseFloat(v.cap)||66, base=parseFloat(v.base)||0;
+  let used=0, planned=0; const todayStr=new Date().toLocaleDateString('en-CA'); const startStr=v.start||todayStr; try{ Object.keys(localStorage).filter(k=>k.startsWith('lsa_backup_')).forEach(k=>{ const d=JSON.parse(localStorage.getItem(k)); (d.rows||[]).forEach(r=>{ if(r.type==='VL'&&r.date>=startStr){ const amt=(r.part==='AM'||r.part==='PM')?0.5:1; if(r.date<=todayStr) used+=amt; else planned+=amt; } }); }); }catch(e){}
+  const bal=Math.min(cap, base + days*yearly/365 - used);
+  document.getElementById('vlBalance').textContent=bal.toFixed(2);
+  const remain=Math.max(0,cap-bal); const fillDays=yearly?Math.ceil(remain/(yearly/365)):0; const fillDate=new Date(Date.now()+fillDays*86400000);
+  document.getElementById('vlInfo').innerHTML='每日增長 '+(yearly/365).toFixed(4)+' 天 · 上限 '+cap+' 天 · 已用 VL '+used+' 天'+(planned?' · 已排未放 '+planned+' 天（未扣今日餘額）':'')+'<br>下一次填滿上限日期：<b>'+fillDate.toLocaleDateString('zh-HK')+'</b> · 距填滿尚餘 '+fillDays+' 天<br>如當日唔放將損失 '+(yearly/365).toFixed(4)+' 天，記得喺填滿前安排放假。';
+  document.getElementById('vlRecords').textContent='LSA 入 VL 會自動扣年假，刪 VL 自動加返。';
+}
+function saveVL(){
+  const v={start:document.getElementById('vlStart').value,base:parseFloat(document.getElementById('vlBase').value)||0,yearly:parseFloat(document.getElementById('vlYearly').value)||22,cap:parseFloat(document.getElementById('vlCap').value)||66};
+  localStorage.setItem('lsa_vl',JSON.stringify(v)); renderVL();
+}
+
+// swipe tabs mobile
+(function(){let sx=null,sy=0,st=0,busy=false;const tabs=['auth','tools','stats','ot','vl'];
+const wrap=()=>document.querySelector('.wrap');
+function resetW(){const w=wrap();if(!w)return;w.style.transition='transform .25s ease,opacity .25s ease';w.style.transform='none';w.style.opacity='1';setTimeout(()=>{if(!busy){w.style.transition='';w.style.transform='';w.style.opacity='';w.classList.remove('swipe-card-live');}},260);}
+function blocked(e){if(innerWidth>700||busy||document.querySelector('dialog[open]'))return true;const t=e.target;if(!t||!t.closest)return false;if(t.closest('input,textarea,select,[contenteditable],#vlOverlay,#clearMonthOverlay'))return true;const row=t.closest('.scroll-row');return !!(row&&row.scrollWidth>row.clientWidth+4);}
+document.addEventListener('touchstart',e=>{if(blocked(e)||e.touches.length!==1){sx=null;return;}sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();if(sx<20||sx>innerWidth-20)sx=null;},{passive:true});
+document.addEventListener('touchmove',e=>{if(sx===null||blocked(e)||e.touches.length!==1)return;const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
+if(Math.abs(dy)>24&&Math.abs(dy)>Math.abs(dx)){sx=null;resetW();return;}
+if(Math.abs(dx)<8){const w=wrap();if(w&&w.style.transform){w.style.transform='none';w.style.opacity='1';}return;}
+if(Math.abs(dy)>Math.abs(dx)*0.6)return;const w=wrap();w.style.transition='none';w.style.transform='translateX('+(dx*0.6)+'px) rotate('+(dx*0.02)+'deg)';w.style.opacity=String(1-Math.min(.5,Math.abs(dx)/400));},{passive:true});
+document.addEventListener('touchcancel',()=>{sx=null;if(!busy)resetW();},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null||blocked(e))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy,dt=Date.now()-st;sx=null;
+const flick=Math.abs(dx)>=18&&dt<=250;
+if((Math.abs(dx)<30&&!flick)||Math.abs(dy)>Math.abs(dx)*0.6){resetW();return;}
+const cur=document.querySelector('.tabbar button.active');let i=cur?tabs.indexOf(cur.dataset.tab):2;
+const next=Math.max(0,Math.min(tabs.length-1,i+(dx<0?1:-1)));
+if(cur&&next===i){resetW();return;}
+busy=true;
+const w=wrap(); const stage=document.createElement('div'); stage.className='swipe-stage';
+const ghost=w.cloneNode(true); ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id')); ghost.removeAttribute('id');
+ghost.className='wrap swipe-ghost swipe-card-live'; const r=w.getBoundingClientRect();
+ghost.style.left=r.left+'px'; ghost.style.top=r.top+'px'; ghost.style.width=r.width+'px'; ghost.style.transform=''; ghost.style.opacity='1'; stage.appendChild(ghost); document.body.appendChild(stage);
+w.classList.add('swiping');
+showTab(tabs[next]); if(tabs[next]==='vl')renderVL();
+w.classList.add('swipe-card-live'); w.style.transition='none'; w.style.transform='translateX('+(dx<0?80:-80)+'px) rotate('+(dx<0?4:-4)+'deg)'; w.style.opacity='0';
+requestAnimationFrame(()=>{ghost.style.transition='transform .55s cubic-bezier(.22,1,.36,1),opacity .55s'; ghost.style.transform='translateX('+(dx<0?-120:120)+'px) rotate('+(dx<0?-6:6)+'deg)'; ghost.style.opacity='0';
+w.style.transition='transform .55s cubic-bezier(.22,1,.36,1),opacity .55s'; w.style.transform='none'; w.style.opacity='1';});
+setTimeout(()=>{stage.remove();busy=false;w.classList.remove('swiping','swipe-card-live');w.style.transition='';w.style.transform='';w.style.opacity='';},600);},{passive:true});})();
+</script>
+<div class="cal" id="calendar"></div>
+    <div class="days" id="tbody"></div>
+  </div>
+  <footer>🍱 計算器 · 資料按登入帳戶分開儲存，換裝置登入同一帳戶即可同步<br><a href="LSA離線計算機.xlsx" download style="font-size:11px;color:var(--muted)">自己計</a></footer>
+</div>
+<script src="lunar.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
+<script>
+// === Supabase 設定（填入你項目嘅 Project URL 同 anon public key）===
+// anon key 係公開 key，可以放前端；真正保安靠資料庫 RLS。切勿放 service_role key。
+function lsGet(k, fb){ try{ const v=localStorage.getItem(k); return v==null?fb:v; }catch(e){ return fb; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+var lang = lsGet("lsa_lang", "zh") || "zh";
+const WD_ZH = {Sun:"日",Mon:"一",Tue:"二",Wed:"三",Thu:"四",Fri:"五",Sat:"六"};
+function wdLabel(w){ return lang==="en" ? w : ("週"+(WD_ZH[w]||w)); }
+function safeRender(){ const a=document.activeElement; if(a && a.tagName==="INPUT" && a.closest("#tbody")){ setTimeout(safeRender,1500); return; } render(false); }
+// 第八輪：死鐘／總薪金／保留生鐘輸入框有焦點時，背景同步唔會改佢顯示嘅值（避免抹走打緊嘅數）。
+// 離開輸入框後，如果冇觸發 change，顯示可能停留喺舊值；離開後將顯示同步返目前數值。
+function syncAuxInputs(){
+  const pairs=[["deadHours", ()=>deadHours],["totalSalary", ()=>totalSalary],["retainHours", ()=>retainHours]];
+  for(const [id,get] of pairs){
+    const el=document.getElementById(id);
+    if(el && document.activeElement!==el) el.value=get();
+  }
+}
+document.addEventListener("focusout", e=>{
+  const t=e.target;
+  if(t && (t.id==="deadHours" || t.id==="totalSalary" || t.id==="retainHours")) setTimeout(syncAuxInputs, 0);
+});
+function cleanRow(x){
+  const d=s=>/^\d{1,4}$/.test(String(s||""))?String(s):"";
+  const n=s=>{const v=parseFloat(s);return isFinite(v)&&v>0?String(v):"";};
+  return {in:d(x.in),out:d(x.out),take:n(x.take),
+    type:["work","TO","MT","VL"].includes(x.type)?x.type:"work",
+    part:["","AM","PM","custom"].includes(x.part||"")?(x.part||""):"",
+    u:(isFinite(x.u)&&x.u>0)?Math.floor(x.u):0};
+}
+const STRINGS={zh:{workday:"上班日",leave:"放假",clearDay:"清空當日",start:"上班時間",end:"下班時間",claimable:"可申領",notClaimable:"不可",today:"今日"},
+en:{workday:"Workday",leave:"Leave",clearDay:"Clear day",start:"Start time",end:"End time",claimable:"Claimable",notClaimable:"Not claimable",today:"Today"}};
+function t(k){ return (STRINGS[lang]||STRINGS.zh)[k]||k; }
+const CFG={mealFull:152,mealHalf:76,otDivisor:175,balanceLimit:59.5,standardDay:9.6};
+function showTab(name){
+  const cur=document.querySelector(".tabbar button.active");
+  if(cur && cur.dataset.tab===name){
+    cur.classList.remove("active");
+    document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+    document.body.classList.remove("vl-mode");
+    return;
+  }
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
+  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("active", p.id==="panel-"+name));
+  document.body.classList.toggle("vl-mode", name==="vl");
+}
+function setTheme(t){
+  document.body.dataset.theme = t;
+  lsSet("lsa_theme", t);
+  document.querySelectorAll("[data-theme-btn]").forEach(b=>b.classList.toggle("active", b.dataset.themeBtn===t));
+}
+let totalSalary = parseFloat(lsGet("lsa_total_salary", "0") || "0") || 0;
+let deadHours = parseFloat(lsGet("lsa_dead_hours", "0") || "0") || 0;
+let deadU = parseInt(lsGet("lsa_dead_u", "0") || "0", 10) || 0;
+let salaryU = parseInt(lsGet("lsa_salary_u", "0") || "0", 10) || 0;
+let settingsDirty = lsGet("lsa_settings_dirty", "") === "1";
+let settingsRetryTimer = null;
+let settingsSaveRunning = false;
+let settingsSaveQueued = false;
+let settingsSaveWaiters = []; // 儲存進行中時，其他呼叫（例如登出）等埋結果先返回
+// 第六輪補充：線上 lsa_settings 可能未有 dead_u / salary_u 欄位。
+// 偵測到缺欄（Postgres 42703 / PostgREST PGRST204）就改用舊欄位讀寫，
+// 並以本機逐欄時間戳對比雲端 updated_at 做逐欄合併。
+let settingsColsMissing = false;
+const SETTINGS_COLS_FULL = "dead_hours,total_salary,dead_u,salary_u,updated_at";
+const SETTINGS_COLS_BASE = "dead_hours,total_salary,updated_at";
+function isMissingColumnError(err){
+  if(!err) return false;
+  const code = String(err.code || "");
+  if(code === "42703" || code === "PGRST204") return true;
+  const msg = String(err.message || "") + " " + String(err.details || "") + " " + String(err.hint || "");
+  return /(dead_u|salary_u)/.test(msg) && /(does not exist|could not find|schema cache)/i.test(msg);
+}
+async function readSettingsRow(uid){
+  if(!settingsColsMissing){
+    const full = await supabaseClient.from("lsa_settings")
+      .select(SETTINGS_COLS_FULL).eq("user_id", uid).maybeSingle();
+    if(!(full && full.error && isMissingColumnError(full.error))){
+      return { data: full ? full.data : null, error: full ? full.error : null, legacy: false };
+    }
+    settingsColsMissing = true;
+  }
+  const base = await supabaseClient.from("lsa_settings")
+    .select(SETTINGS_COLS_BASE).eq("user_id", uid).maybeSingle();
+  return { data: base ? base.data : null, error: base ? base.error : null, legacy: true };
+}
+async function writeSettingsRow(uid, dead, sal, dU, sU, legacy){
+  const row = { user_id: uid, dead_hours: dead, total_salary: sal, updated_at: new Date().toISOString() };
+  const useLegacy = legacy || settingsColsMissing;
+  if(!useLegacy){ row.dead_u = dU; row.salary_u = sU; }
+  let res = await supabaseClient.from("lsa_settings").upsert(row, { onConflict: "user_id" });
+  if(!useLegacy && res && res.error && isMissingColumnError(res.error)){
+    settingsColsMissing = true;
+    delete row.dead_u; delete row.salary_u;
+    res = await supabaseClient.from("lsa_settings").upsert(row, { onConflict: "user_id" });
+  }
+  return res;
+}
+// 第十二輪：雲端某欄冇逐欄時間戳（dead_u / salary_u 為 0）時，本來用整列 updated_at 代替。
+// 但如果另一欄有逐欄時間戳，updated_at 可能只係另一欄更新造成，唔代表呢欄啱啱改過。
+// 如果本機呢欄係改過而未同步（dirtyLocalU > 0），就唔好用 updated_at 當雲端呢欄較新，
+// 否則本機啱啱改嘅數會被雲端舊數蓋走。另一欄冇時間戳（或者本機呢欄未改過）就照舊用 updated_at。
+function cloudFieldTime(fieldU, otherU, fallbackU, dirtyLocalU){
+  const f = Number(fieldU);
+  if(isFinite(f) && f > 0) return Math.floor(f);
+  const o = Number(otherU);
+  if(dirtyLocalU > 0 && isFinite(o) && o > 0) return 0;
+  return (isFinite(fallbackU) && fallbackU > 0) ? fallbackU : 0;
+}
+// 舊 schema：本機某欄從未編輯過（時間戳 0）就唔可以蓋雲端；有編輯就同雲端 updated_at 比。
+function legacyLocalFieldWins(localU, cloudU){
+  return localU > 0 && localU >= cloudU;
+}
+const SUPABASE_URL = "https://jicqnyvckbvxhafjnaxk.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_OiXileAKcQdjpSoFSCAYiw_NBu_yCpj";
+const supabaseClient = (SUPABASE_URL.includes("YOUR_") || SUPABASE_ANON_KEY.includes("YOUR_") || !window.supabase)
+  ? null
+  : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser = null;
+function onDeadChange(v){
+  deadHours = Math.max(0, parseFloat(v) || 0);
+  deadU = Date.now();
+  settingsDirty = true;
+  try{
+    localStorage.setItem("lsa_dead_hours", String(deadHours));
+    localStorage.setItem("lsa_dead_u", String(deadU));
+    localStorage.setItem("lsa_settings_dirty", "1");
+  }catch(e){}
+  render();
+  saveSettingsToCloud();
+}
+function onSalaryChange(v){
+  totalSalary = Math.max(0, parseFloat(v) || 0);
+  salaryU = Date.now();
+  settingsDirty = true;
+  try{
+    localStorage.setItem("lsa_total_salary", String(totalSalary));
+    localStorage.setItem("lsa_salary_u", String(salaryU));
+    localStorage.setItem("lsa_settings_dirty", "1");
+  }catch(e){}
+  render();
+  saveSettingsToCloud();
+}
+async function saveSettingsToCloud(){
+  if(!supabaseClient || !currentUser) return false;
+  if(settingsSaveRunning){
+    settingsSaveQueued = true;
+    return new Promise(resolve => settingsSaveWaiters.push(resolve));
+  }
+  settingsSaveRunning = true;
+  let lastOk = false;
+  try{
+    do {
+      settingsSaveQueued = false;
+      if(!currentUser) return false;
+      const uid = currentUser.id;
+      const snapDead = deadHours, snapSal = totalSalary;
+      const snapDeadU = deadU, snapSalU = salaryU;
+      let outDead = snapDead, outSal = snapSal, outDeadU = snapDeadU, outSalU = snapSalU;
+      let cDeadU = 0, cSalU = 0; // 雲端逐欄時間戳（冇雲端資料就係 0）
+      let err = null;
+      try{
+        const cur = await readSettingsRow(uid);
+        if(!currentUser || currentUser.id !== uid) return false;
+        if(cur.error && cur.error.code !== "PGRST116"){ err = cur.error; }
+        else if(cur.data && !cur.legacy){
+          const fallbackU = cur.data.updated_at ? new Date(cur.data.updated_at).getTime() : 0;
+          cDeadU = cloudFieldTime(cur.data.dead_u, cur.data.salary_u, fallbackU, snapDeadU);
+          cSalU = cloudFieldTime(cur.data.salary_u, cur.data.dead_u, fallbackU, snapSalU);
+          if(cDeadU > snapDeadU){ outDead = parseFloat(cur.data.dead_hours)||0; outDeadU = cDeadU; }
+          if(cSalU > snapSalU){ outSal = parseFloat(cur.data.total_salary)||0; outSalU = cSalU; }
+        }
+        else if(cur.data && cur.legacy){
+          const cloudU = cur.data.updated_at ? new Date(cur.data.updated_at).getTime() : 0;
+          const cU = (isFinite(cloudU) && cloudU > 0) ? cloudU : 0;
+          cDeadU = cU; cSalU = cU;
+          if(!legacyLocalFieldWins(snapDeadU, cU)){ outDead = parseFloat(cur.data.dead_hours)||0; outDeadU = cU; }
+          if(!legacyLocalFieldWins(snapSalU, cU)){ outSal = parseFloat(cur.data.total_salary)||0; outSalU = cU; }
+        }
+        // 第九輪：儲存期間用戶改咗另一欄（或者再改同一欄），要用最新本機值，
+        // 唔好用開始儲存時嘅時間戳去比較，否則新改嘅數會被雲端舊數蓋返。
+        if(deadU !== snapDeadU && !(cDeadU > deadU)){ outDead = deadHours; outDeadU = deadU; }
+        if(salaryU !== snapSalU && !(cSalU > salaryU)){ outSal = totalSalary; outSalU = salaryU; }
+        if(!err){
+          const res = await writeSettingsRow(uid, outDead, outSal, outDeadU, outSalU, cur.legacy);
+          err = res && res.error ? res.error : null;
+        }
+      }catch(e){ err = e; }
+      if(!currentUser || currentUser.id !== uid) return false;
+      if(err){
+        settingsDirty = true;
+        lsSet("lsa_settings_dirty", "1");
+        clearTimeout(settingsRetryTimer);
+        settingsRetryTimer = setTimeout(()=>{ if(currentUser && currentUser.id===uid && settingsDirty) saveSettingsToCloud(); }, 10000);
+        setSyncStatus("設定儲存失敗，10 秒後自動重試：" + (err.message || err));
+        lastOk = false;
+      } else {
+        if(deadU !== snapDeadU && deadU > outDeadU){
+          settingsSaveQueued = true; // 寫入期間又改過，保留最新值，再存一次
+        } else if(outDeadU !== snapDeadU || outDead !== snapDead){
+          deadHours = outDead; deadU = outDeadU;
+          lsSet("lsa_dead_hours", String(deadHours));
+          lsSet("lsa_dead_u", String(deadU));
+          const el = document.getElementById("deadHours"); if(el && document.activeElement!==el) el.value = deadHours;
+        }
+        if(salaryU !== snapSalU && salaryU > outSalU){
+          settingsSaveQueued = true;
+        } else if(outSalU !== snapSalU || outSal !== snapSal){
+          totalSalary = outSal; salaryU = outSalU;
+          lsSet("lsa_total_salary", String(totalSalary));
+          lsSet("lsa_salary_u", String(salaryU));
+          const se = document.getElementById("totalSalary"); if(se && document.activeElement!==se) se.value = totalSalary;
+        }
+        if(deadU === outDeadU && salaryU === outSalU){
+          settingsDirty = false;
+          lsDel("lsa_settings_dirty");
+        } else {
+          settingsSaveQueued = true;
+        }
+        window._setSig = JSON.stringify({ dead_hours: outDead, total_salary: outSal, dead_u: outDeadU, salary_u: outSalU });
+        lastOk = true;
+        // 第十二輪：設定儲存成功後，如果設定同而家睇緊嘅月份都冇未同步改動，狀態要變返「已同步 ✓」，
+        // 唔好一直停喺「儲存中…」或者之前嘅失敗提示。
+        if(!settingsSaveQueued && !settingsDirty && !dirtyMonths[currentYm()] && !saveRunning){
+          setSyncStatus("已同步 ✓");
+        }
+        if(typeof safeRender==="function") safeRender();
+      }
+    } while(settingsSaveQueued && currentUser);
+  } finally {
+    settingsSaveRunning = false;
+    const waiters = settingsSaveWaiters; settingsSaveWaiters = [];
+    waiters.forEach(w => { try{ w(lastOk); }catch(e){} });
+  }
+  return lastOk;
+}
+async function saveSalaryToCloud(){ return saveSettingsToCloud(); }
+async function saveDeadToCloud(){ return saveSettingsToCloud(); }
+async function loadDeadFromCloud(){
+  if(!supabaseClient || !currentUser) return;
+  const uid = currentUser.id;
+  const got = await readSettingsRow(uid);
+  const data = got.data, error = got.error, legacy = got.legacy;
+  if(!currentUser || currentUser.id !== uid) return;
+  if(error) return;
+  if(!data){
+    if(settingsDirty || deadHours > 0 || totalSalary > 0){
+      saveSettingsToCloud();
+    }
+    return;
+  }
+  const fallbackU = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+  const cDeadU = cloudFieldTime(data.dead_u, data.salary_u, fallbackU, settingsDirty ? deadU : 0);
+  const cSalU = cloudFieldTime(data.salary_u, data.dead_u, fallbackU, settingsDirty ? salaryU : 0);
+  let needPush = false;
+  let changed = false;
+  if(data.dead_hours !== null && data.dead_hours !== undefined){
+    if((legacy && !(deadU > 0)) || !settingsDirty || cDeadU > deadU){
+      const v = parseFloat(data.dead_hours) || 0;
+      if(v !== deadHours || cDeadU !== deadU){ deadHours = v; deadU = cDeadU; changed = true; }
+      lsSet("lsa_dead_hours", String(deadHours));
+      lsSet("lsa_dead_u", String(deadU));
+      const el = document.getElementById("deadHours"); if(el && document.activeElement!==el) el.value = deadHours;
+    } else if(deadU >= cDeadU){ needPush = true; }
+  }
+  if(data.total_salary !== null && data.total_salary !== undefined){
+    if((legacy && !(salaryU > 0)) || !settingsDirty || cSalU > salaryU){
+      const v = parseFloat(data.total_salary) || 0;
+      if(v !== totalSalary || cSalU !== salaryU){ totalSalary = v; salaryU = cSalU; changed = true; }
+      lsSet("lsa_total_salary", String(totalSalary));
+      lsSet("lsa_salary_u", String(salaryU));
+      const se = document.getElementById("totalSalary"); if(se && document.activeElement!==se) se.value = totalSalary;
+    } else if(salaryU >= cSalU){ needPush = true; }
+  }
+  if(settingsDirty && !needPush && deadU <= cDeadU && salaryU <= cSalU){
+    settingsDirty = false;
+    lsDel("lsa_settings_dirty");
+  }
+  const sigS=JSON.stringify({ dead_hours: deadHours, total_salary: totalSalary, dead_u: deadU, salary_u: salaryU });
+  if(sigS===window._setSig && !needPush) return;
+  window._setSig=sigS;
+  if(needPush) saveSettingsToCloud();
+  else if(changed) safeRender();
+}
+let saveTimer = null;
+let localDirty = false;
+let dirtyMonths = Object.create(null); // 逐月未同步標記，避免轉月卡死自動同步
+let prevMonthsData = []; // [{month, rows}] 登入後載入，用嚟計跨月死鐘
+let retainHours = 0; // 本月保留生鐘
+function currentYm(){ return activeMonth || (document.getElementById("month") && document.getElementById("month").value) || new Date().toLocaleDateString("en-CA").slice(0,7); }
+function markMonthDirty(ym){ if(!ym) return; dirtyMonths[ym]=true; if(ym===currentYm()) localDirty=true; }
+function clearMonthDirty(ym){ if(!ym) return; delete dirtyMonths[ym]; if(ym===currentYm()) localDirty=!!dirtyMonths[ym]; }
+function anyMonthDirty(){ return Object.keys(dirtyMonths).length>0; }
+function syncLocalDirtyFlag(){ localDirty=!!dirtyMonths[currentYm()]; }
+function dayTakeHours(r){
+  // MT 不扣累計；TO 半日/全日用固定時數；其餘用 take 欄
+  if(!r || r.type==="MT") return 0;
+  let take = Math.max(0, parseFloat(r.take)||0);
+  if(r.type==="TO" && r.part!=="custom") take += (r.part==="AM"||r.part==="PM")?4.8:9.6;
+  return take;
+}
+function monthTakeTotal(monthRows){
+  // 計一個月嘅總扣減（放取+TO）同生鐘結餘（MT 不扣）
+  const res = compute(monthRows);
+  let live=0, take=0;
+  res.forEach(o=>{
+    live += o.otH;
+    take += dayTakeHours(o.r);
+  });
+  return {live, take};
+}
+
+function prevYmOf(ym){
+  const [y,m] = ym.split("-").map(Number);
+  const d = new Date(y, m-2, 1);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+function localBackupMonths(){
+  const out=[];
+  try{
+    const keys=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k && k.indexOf("lsa_backup_")===0) keys.push(k);
+    }
+    for(const k of keys){
+      try{
+        const bk=JSON.parse(localStorage.getItem(k)||"null");
+        if(bk && Array.isArray(bk.rows)) out.push({month:k.slice(11), rows:[...bk.rows, {date:"_meta", retain:bk.retain||0, u:bk.retainU||0}]});
+      }catch(e){}
+    }
+  }catch(e){}
+  return out;
+}
+function allMonthsData(){
+  // 登入：雲端 prevMonthsData；未登入：本機備份。兩者合併，雲端優先
+  const map={};
+  localBackupMonths().forEach(m=>{ map[m.month]=m; });
+  (prevMonthsData||[]).forEach(m=>{ map[m.month]=m; });
+  return Object.values(map);
+}
+function openingDeadFor(ym){
+  // 死鐘：固定數一直帶落去，只俾放取/TO 扣減，唔會自動清零；
+  // 生鐘：每月清零，除非上月月尾指定保留，保留部分變下月死鐘。
+  // 逐日順序扣減，同 render 一致（唔好用成個月總數，否則月初放假會錯扣後嚟先賺嘅 OT）。
+  let dead = deadHours;
+  const sorted = allMonthsData().filter(m=>m.month<ym).sort((a,b)=>a.month.localeCompare(b.month));
+  for(const m of sorted){
+    const dayRows = m.rows.filter(r=>r.date && r.date[0]!=="_");
+    const meta = m.rows.find(r=>r.date==="_meta") || {};
+    const res = compute(dayRows, true);
+    let liveRemain = 0;
+    res.forEach(o=>{
+      liveRemain += o.otH;
+      let take = dayTakeHours(o.r);
+      const fromDead = Math.min(dead, take); dead -= fromDead; take -= fromDead;
+      const fromLive = Math.min(liveRemain, take); liveRemain -= fromLive;
+    });
+    const retain = Math.min(Math.max(0, parseFloat(meta.retain)||0), Math.max(0, liveRemain));
+    dead += retain;
+  }
+  return Math.round(dead*100)/100;
+}
+let retainU = 0; // 保留生鐘最後修改時間，合併時用
+// 逐日合併：兩部手機改唔同日子唔會互相覆蓋；同一日以較新修改為準
+function rowSig(r){ return [r.in||"",r.out||"",r.take||"",r.type||"work",r.part||""].join("|"); }
+function rowHasData(r){ return !!(r && (r.in || r.out || r.take || (r.type && r.type!=="work"))); }
+function mergeMonthRows(localRows, cloudRows, localFallbackU, cloudFallbackU){
+  // 後備時間戳只套用喺「有實際資料但無 r.u」嘅舊列；
+  // 未填過嘅空白日保持 0，唔好用成個月 updated_at / backup.at 去清走另一部機已填好嘅日。
+  // 用戶主動清除（clearDay/clearAll/清輸入）會 stamp r.u，所以真正刪除依然會贏。
+  const cm = Object.fromEntries((cloudRows||[]).filter(r=>r.date&&r.date[0]!=="_").map(r=>[r.date,r]));
+  return (localRows||[]).map(lr=>{
+    const cr = cm[lr.date];
+    if(!cr) return lr;
+    const lu = lr.u || (rowHasData(lr) ? (localFallbackU || 0) : 0);
+    const cu = cr.u || (rowHasData(cr) ? (cloudFallbackU || 0) : 0);
+    if(rowSig(lr)===rowSig(cr)) return {...lr, u:Math.max(lu,cu)};
+    return cu>lu ? {...lr, ...cleanRow(cr), u:cu} : {...lr, u:lu};
+  });
+}
+async function loadPrevMonths(){
+  if(!supabaseClient || !currentUser) return;
+  const uid = currentUser.id;
+  const { data, error } = await supabaseClient.from("lsa_months")
+    .select("month,rows").eq("user_id", uid);
+  if(!currentUser || currentUser.id !== uid) return;
+  if(error) return;
+  if(Array.isArray(data)){
+    const sig=JSON.stringify(data);
+    if(sig!==window._prevSig){ window._prevSig=sig; prevMonthsData=data; safeRender(); }
+    // 登入後補上載只存喺本機、雲端未有嘅舊月份（唔覆蓋雲端已有月份）
+    if(window._missingUploadedFor!==uid){
+      window._missingUploadedFor=uid;
+      const have=new Set(data.map(m=>m.month));
+      const missing=localBackupMonths().filter(m=>!have.has(m.month)&&m.rows.some(r=>r.date&&r.date[0]!=="_"&&(r.in||r.out||r.take||(r.type&&r.type!=="work"))));
+      for(const m of missing){
+        if(!currentUser || currentUser.id !== uid) return;
+        await supabaseClient.from("lsa_months").upsert(
+          {user_id:uid, month:m.month, rows:m.rows, updated_at:new Date().toISOString()},
+          {onConflict:"user_id,month", ignoreDuplicates:true});
+      }
+      if(missing.length && currentUser && currentUser.id === uid){ window._prevSig=null; loadPrevMonths(); }
+    }
+  }
+}
+function onRetainChange(v){
+  retainHours = Math.max(0, parseFloat(v)||0);
+  retainU = Date.now();
+  render();
+}
+let selectedDate = new Date().toLocaleDateString("en-CA");
+function selectDay(date,scroll=true){ selectedDate = date; leaveOpen=false; leaveType=null; render(false); if(scroll){ const t=document.getElementById("todayCard"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); } }
+let cloudLoadedFor = null;
+
+async function signInGitHub(){
+  if(!supabaseClient){ alert(translateText("未設定 Supabase：請先填入 SUPABASE_URL 同 SUPABASE_ANON_KEY")); return; }
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "github",
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+  if(error) alert(translateText("登入失敗：" + error.message));
+}
+async function signUpEmail(){
+  if(!supabaseClient){ alert(translateText("未設定 Supabase")); return; }
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  if(!email || password.length < 6){ alert(translateText("請輸入電郵同最少 6 位密碼")); return; }
+  const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
+  if(error){ alert(translateText("註冊失敗：" + error.message)); return; }
+  alert(translateText(data.session ? "註冊成功，已登入" : "註冊成功，請去電郵撳確認連結，再返嚟登入"));
+}
+async function signInEmail(){
+  if(!supabaseClient){ alert(translateText("未設定 Supabase")); return; }
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  if(!email || !password){ alert(translateText("請輸入電郵同密碼")); return; }
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if(error) alert(translateText("登入失敗：" + error.message));
+}
+let manualSignOut = false;
+let saveEditGen = 0;
+let saveRunning = false;
+let saveQueue = [];
+
+function stashPendingForUser(uid){
+  try{
+    const months = {};
+    const curYm = currentYm();
+    const keys=[];
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k && k.startsWith("lsa_backup_")) keys.push(k);
+      }
+    }catch(e){}
+    for(const k of keys){
+      try{
+        const bk=JSON.parse(localStorage.getItem(k)||"null");
+        if(bk && Array.isArray(bk.rows)) months[k.slice(11)] = bk;
+      }catch(e){}
+    }
+    months[curYm] = { rows: rows.map(r=>({...r})), retain: retainHours, retainU, at: Date.now() };
+    localStorage.setItem("lsa_pending_"+uid, JSON.stringify({
+      months,
+      dirtyMonths: {...dirtyMonths, [curYm]: true},
+      deadHours, deadU,
+      totalSalary, salaryU,
+      settingsDirty,
+      localDirty: localDirty || anyMonthDirty(),
+      savedAt: Date.now()
+    }));
+  }catch(e){}
+}
+// 第七輪：登入狀態失效後，用戶可能喺未登入狀態繼續修改（存喺 lsa_backup_*）。
+// 還原暫存時逐日合併，唔好用暫存直接覆蓋登出期間嘅新修改。
+function mergePendingBackup(ym, pend, local){
+  const base = daysInMonth(ym);
+  const fill = bk => { const map=Object.fromEntries((bk.rows||[]).filter(r=>r&&r.date).map(r=>[r.date,r])); return base.map(r=> map[r.date] ? {...r, ...map[r.date]} : r); };
+  const pAt = (isFinite(pend.at)&&pend.at>0)?Math.floor(pend.at):0;
+  const lAt = (isFinite(local.at)&&local.at>0)?Math.floor(local.at):0;
+  const merged = mergeMonthRows(fill(local), fill(pend), lAt, pAt);
+  const pRU = (isFinite(pend.retainU)&&pend.retainU>0)?Math.floor(pend.retainU):0;
+  const lRU = (isFinite(local.retainU)&&local.retainU>0)?Math.floor(local.retainU):0;
+  const usePend = pRU > lRU || (pRU===lRU && pAt >= lAt);
+  return { rows: merged,
+    retain: usePend ? (Math.max(0, parseFloat(pend.retain)||0)) : (Math.max(0, parseFloat(local.retain)||0)),
+    retainU: Math.max(pRU, lRU),
+    at: Math.max(pAt, lAt) || Date.now() };
+}
+function restorePendingForUser(uid){
+  try{
+    const raw = localStorage.getItem("lsa_pending_"+uid);
+    if(!raw) return false;
+    const p = JSON.parse(raw);
+    localStorage.removeItem("lsa_pending_"+uid);
+    if(!p) return false;
+    const curYm = currentYm();
+    if(p.months){
+      for(const [ym, bk] of Object.entries(p.months)){
+        if(bk && Array.isArray(bk.rows)){
+          let out = bk;
+          let local = null;
+          try{ local = JSON.parse(localStorage.getItem("lsa_backup_"+ym) || "null"); }catch(e){ local = null; }
+          if(local && Array.isArray(local.rows)) out = mergePendingBackup(ym, bk, local);
+          localStorage.setItem("lsa_backup_"+ym, JSON.stringify(out));
+          if(ym === curYm){
+            const base = daysInMonth(ym);
+            const map = Object.fromEntries(out.rows.map(r=>[r.date,r]));
+            rows = base.map(r=> map[r.date] ? {...r, ...map[r.date]} : r);
+            retainHours = Math.max(0, parseFloat(out.retain)||0);
+            retainU = (isFinite(out.retainU)&&out.retainU>0)?Math.floor(out.retainU):0;
+            const re = document.getElementById("retainHours"); if(re && document.activeElement!==re) re.value = retainHours;
+          }
+        }
+      }
+    }
+    if(p.dirtyMonths && typeof p.dirtyMonths==="object"){
+      Object.keys(p.dirtyMonths).forEach(ym=>{ if(p.dirtyMonths[ym]) dirtyMonths[ym]=true; });
+    } else if(p.localDirty && p.months){
+      Object.keys(p.months).forEach(ym=>{ dirtyMonths[ym]=true; });
+    }
+    if(p.settingsDirty){
+      // 保留 0：代表該欄從未編輯，唔好令佢睇落似啱啱改過
+      let pDeadU = (isFinite(p.deadU) && p.deadU > 0) ? p.deadU : 0;
+      let pSalU = (isFinite(p.salaryU) && p.salaryU > 0) ? p.salaryU : 0;
+      if(!(pDeadU > 0) && !(pSalU > 0)){ pDeadU = pSalU = p.savedAt || Date.now(); }
+      // 登出期間喺本機改過嘅欄（時間戳較新）保留，唔好俾暫存覆蓋
+      if(!(deadU > pDeadU)){ deadHours = Math.max(0, parseFloat(p.deadHours)||0); deadU = pDeadU; }
+      if(!(salaryU > pSalU)){ totalSalary = Math.max(0, parseFloat(p.totalSalary)||0); salaryU = pSalU; }
+      settingsDirty = true;
+      lsSet("lsa_dead_hours", String(deadHours));
+      lsSet("lsa_total_salary", String(totalSalary));
+      lsSet("lsa_dead_u", String(deadU));
+      lsSet("lsa_salary_u", String(salaryU));
+      lsSet("lsa_settings_dirty", "1");
+      const de = document.getElementById("deadHours"); if(de) de.value = deadHours;
+      const se = document.getElementById("totalSalary"); if(se) se.value = totalSalary;
+    }
+    if(p.localDirty || anyMonthDirty()){ syncLocalDirtyFlag(); saveEditGen++; }
+    return true;
+  }catch(e){ return false; }
+}
+async function signOut(){
+  // 第九輪：儲存期間（包括 0.8 秒自動儲存等待期間）再有改動，都要一齊存埋先登出；
+  // 存唔到就問用戶確認，唔會靜靜雞遺失。
+  const pendingSaves = () => !!(saveTimer || saveRunning || saveQueue.length > 0 || settingsSaveRunning);
+  if(currentUser && (localDirty || settingsDirty || anyMonthDirty() || pendingSaves())){
+    clearTimeout(saveTimer); saveTimer = null;
+    clearTimeout(settingsRetryTimer);
+    let ok = true;
+    for(let round = 0; round < 5; round++){
+      if(!currentUser) break;
+      if(localDirty || anyMonthDirty() || saveRunning || saveQueue.length > 0){
+        const months = new Set([currentYm(), ...Object.keys(dirtyMonths)]);
+        for(const ym of months){ if(dirtyMonths[ym] || ym===currentYm()) ok = (await saveToCloud(ym)) && ok; }
+      }
+      if(settingsDirty || settingsSaveRunning) ok = (await saveSettingsToCloud()) && ok;
+      // 等緊自動儲存嘅改動：即刻存
+      if(saveTimer){
+        clearTimeout(saveTimer); saveTimer = null;
+        if(currentUser && (localDirty || anyMonthDirty())){
+          const months = new Set([currentYm(), ...Object.keys(dirtyMonths)]);
+          for(const ym of months){ if(dirtyMonths[ym] || ym===currentYm()) ok = (await saveToCloud(ym)) && ok; }
+        }
+      }
+      if(!ok) break;
+      if(!(localDirty || settingsDirty || anyMonthDirty() || saveTimer)) break;
+    }
+    if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+    const unsynced = !ok || localDirty || settingsDirty || anyMonthDirty();
+    if(unsynced && !confirm(translateText("有改動未能同步，登出會遺失。仍然登出？"))){
+      if(currentUser && (localDirty || anyMonthDirty())) scheduleSave();
+      return;
+    }
+  }
+  manualSignOut = true;
+  try{
+    if(supabaseClient) await supabaseClient.auth.signOut();
+  } finally {
+    setTimeout(()=>{ manualSignOut = false; }, 1000);
+  }
+}
+function setSyncStatus(t){ document.getElementById("syncStatus").textContent = t || ""; }
+async function loadDaysFromCloud(ym){
+  if(!supabaseClient || !currentUser) return;
+  try{
+    const { data, error } = await supabaseClient.from("lsa_days").select("date,row,u")
+      .eq("user_id", currentUser.id).gte("date", ym+"-01").lte("date", ym+"-31");
+    if(error || !Array.isArray(data) || !data.length) return;
+    const cloudRows = data.map(d=>({...d.row, date:d.date, u:d.u||d.row.u||0}));
+    const before = JSON.stringify(rows.map(rowSig));
+    rows = mergeMonthRows(rows, cloudRows, 0, 0);
+    if(JSON.stringify(rows.map(rowSig)) !== before) safeRender();
+  }catch(e){}
+}
+async function loadFromCloud(){
+  if(!supabaseClient || !currentUser) return;
+  const uid = currentUser.id;
+  const ym = activeMonth || document.getElementById("month").value || new Date().toLocaleDateString("en-CA").slice(0,7);
+  setSyncStatus("載入雲端資料中…");
+  const { data, error } = await supabaseClient
+    .from("lsa_months")
+    .select("rows,updated_at")
+    .eq("user_id", uid)
+    .eq("month", ym)
+    .maybeSingle();
+  if(!currentUser || currentUser.id !== uid) return;
+  if(ym !== (activeMonth || document.getElementById("month").value)) return;
+  if(error){ setSyncStatus("載入失敗：" + error.message); return; }
+  if(data && Array.isArray(data.rows)){
+    let bkAt = 0;
+    try{ const bk = JSON.parse(localStorage.getItem("lsa_backup_"+ym) || "null"); if(bk&&bk.at) bkAt=bk.at; }catch(e){}
+    const cloudU = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+    const merged = mergeMonthRows(rows, data.rows, bkAt, cloudU);
+    const cmeta = data.rows.find(r=>r.date==="_meta") || {};
+    const cRetainU = cmeta.u || (parseFloat(cmeta.retain) > 0 ? cloudU : 0);
+    const mergedRetain = cRetainU > retainU ? Math.max(0,parseFloat(cmeta.retain)||0) : retainHours;
+    const canon = arr => JSON.stringify(arr.map(r=>({date:r.date,in:r.in||"",out:r.out||"",take:r.take||"",type:r.type||"work",part:r.part||"",retain:r.retain||0})).sort((a,b)=>a.date.localeCompare(b.date)));
+    const mergedCanon = canon([...merged, {date:"_meta", retain:mergedRetain}]);
+    if(mergedCanon === canon([...rows, {date:"_meta", retain:retainHours}])){
+      // 本機已係最新；若雲端較舊（另一部機未同步到我嘅改動）就推返上雲
+      if(mergedCanon !== canon(data.rows) && !localDirty){ saveToCloud(); }
+      else if(!localDirty) setSyncStatus("已同步 ✓");
+      return;
+    }
+    rows = merged;
+    retainHours = mergedRetain;
+    retainU = Math.max(retainU, cRetainU);
+    const re = document.getElementById("retainHours"); if(re && document.activeElement!==re) re.value = retainHours;
+    safeRender();
+    try{ localStorage.setItem("lsa_backup_"+ym, JSON.stringify({rows, retain:retainHours, retainU, at:Date.now()})); }catch(e){}
+    if(mergedCanon !== canon(data.rows)){ markMonthDirty(ym); scheduleSave(); }
+    else setSyncStatus("已載入雲端資料");
+  } else {
+    setSyncStatus("雲端未有呢個月資料，修改後會自動儲存");
+    if(rows.some(r=>r.in||r.out||r.take||(r.type&&r.type!=="work")) || retainHours > 0) scheduleSave();
+  }
+}
+function scheduleSave(){
+  if(!supabaseClient || !currentUser){ localDirty = false; setSyncStatus("未登入，修改只存本機"); return; }
+  saveEditGen++;
+  markMonthDirty(currentYm());
+  clearTimeout(saveTimer);
+  setSyncStatus("未儲存…");
+  saveTimer = setTimeout(saveToCloud, 800);
+}
+async function _performSaveToCloud(ym){
+  if(!supabaseClient || !currentUser) return false;
+  const uid = currentUser.id;
+  const curYm = activeMonth || document.getElementById("month").value || new Date().toLocaleDateString("en-CA").slice(0,7);
+  const isCurrent = ym === curYm;
+  const startGen = isCurrent ? saveEditGen : -1;
+  let snapshot, snapRetain, snapRetainU, localFallbackU = 0;
+  try{
+    const bk = JSON.parse(localStorage.getItem("lsa_backup_"+ym) || "null");
+    if(bk && bk.at) localFallbackU = bk.at;
+    if(!isCurrent){
+      if(!bk || !Array.isArray(bk.rows)) return false;
+      snapshot = bk.rows.map(r=>({...r}));
+      snapRetain = Math.max(0, parseFloat(bk.retain)||0);
+      snapRetainU = (isFinite(bk.retainU)&&bk.retainU>0)?Math.floor(bk.retainU):0;
+    }
+  }catch(e){}
+  if(isCurrent){
+    snapshot = rows.map(r=>({...r}));
+    snapRetain = retainHours;
+    snapRetainU = retainU;
+    if(!localFallbackU && (localDirty || dirtyMonths[ym])) localFallbackU = Date.now();
+  }
+  // 第十二輪：另一個月背景儲存唔好蓋走頁頂狀態（例如設定儲存失敗嘅提示）變成「儲存中…」
+  if(isCurrent) setSyncStatus("儲存中…");
+  // 先攞雲端最新版逐日合併，先至寫入：另一部手機改嘅日子唔會俾我覆蓋
+  let outRows = snapshot, outRetain = snapRetain, outRetainU = snapRetainU;
+  let readErr = null;
+  try{
+    const { data, error } = await supabaseClient.from("lsa_months")
+      .select("rows,updated_at").eq("user_id", uid).eq("month", ym).maybeSingle();
+    if(!currentUser || currentUser.id !== uid) return false;
+    if(error && error.code !== "PGRST116"){
+      readErr = error;
+    } else if(data && Array.isArray(data.rows)){
+      const cloudU = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+      outRows = mergeMonthRows(snapshot, data.rows, localFallbackU, cloudU);
+      const cmeta = data.rows.find(r=>r.date==="_meta") || {};
+      const cRetainU = cmeta.u || (parseFloat(cmeta.retain) > 0 ? cloudU : 0);
+      if(cRetainU > snapRetainU){ outRetain = Math.max(0,parseFloat(cmeta.retain)||0); outRetainU = cRetainU; }
+    }
+  }catch(e){
+    if(!currentUser || currentUser.id !== uid) return false;
+    readErr = e;
+  }
+  if(readErr){
+    markMonthDirty(ym);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(()=>{ if(currentUser && currentUser.id === uid) saveToCloud(ym); }, 10000);
+    setSyncStatus("儲存失敗，10 秒後自動重試：" + (readErr.message || readErr));
+    return false;
+  }
+  let error = null;
+  try{
+    const res = await supabaseClient
+      .from("lsa_months")
+      .upsert({ user_id: uid, month: ym, rows: [...outRows, {date:"_meta", retain: outRetain, u: outRetainU}], updated_at: new Date().toISOString() },
+              { onConflict: "user_id,month" });
+    error = res && res.error ? res.error : null;
+  }catch(e){ error = e; }
+  if(!currentUser || currentUser.id !== uid) return false;
+  if(!error){
+    // 合併結果帶返本機（只限仲睇緊同一月、而且期間冇再改嗰啲日子）
+    if(ym === (activeMonth || document.getElementById("month").value)){
+      const before = JSON.stringify(rows.map(rowSig));
+      rows = mergeMonthRows(rows, outRows, localFallbackU, 0);
+      if(outRetainU > retainU){ retainHours = outRetain; retainU = outRetainU;
+        const re=document.getElementById("retainHours"); if(re && document.activeElement!==re) re.value=retainHours; }
+      try{ localStorage.setItem("lsa_backup_"+ym, JSON.stringify({rows, retain:retainHours, retainU, at:Date.now()})); }catch(e){}
+      if(JSON.stringify(rows.map(rowSig)) !== before) safeRender();
+    }
+    if(isCurrent && saveEditGen === startGen && saveQueue.length === 0){
+      clearMonthDirty(ym);
+      setSyncStatus("已同步 ✓");
+    } else if(isCurrent && saveEditGen !== startGen){
+      markMonthDirty(ym);
+      setSyncStatus("未儲存…");
+    } else if(!isCurrent){
+      clearMonthDirty(ym);
+      // 第八輪：另一個月背景儲存成功後，如果而家睇緊嘅月份冇未同步改動，唔好一直顯示「儲存中…」
+      if(!dirtyMonths[currentYm()] && !settingsDirty) setSyncStatus("已同步 ✓");
+    }
+    // 逐日儲存：每格日子獨立一行，兩機改同一日都唔會成月覆蓋
+    try{
+      const dayRows = outRows.filter(r=>r.date && r.date[0]!=="_").map(r=>({user_id:uid, date:r.date, row:r, u:r.u||0, updated_at:new Date().toISOString()}));
+      if(dayRows.length) await supabaseClient.from("lsa_days").upsert(dayRows,{onConflict:"user_id,date"});
+    }catch(e){}
+    loadPrevMonths();
+    return true;
+  }
+  markMonthDirty(ym);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ if(currentUser && currentUser.id === uid) saveToCloud(ym); }, 10000);
+  setSyncStatus("儲存失敗，10 秒後自動重試：" + (error.message || error));
+  return false;
+}
+function saveToCloud(ymArg){
+  if(!supabaseClient || !currentUser) return Promise.resolve(false);
+  const ym = ymArg || activeMonth || document.getElementById("month").value || new Date().toLocaleDateString("en-CA").slice(0,7);
+  const uid = currentUser.id;
+  return new Promise(resolve => {
+    const existing = saveQueue.find(item => item.ym === ym && item.uid === uid);
+    if(existing){
+      existing.resolvers.push(resolve);
+    } else {
+      saveQueue.push({ ym, uid, resolvers: [resolve] });
+    }
+    if(!saveRunning) _drainSaveQueue();
+  });
+}
+async function _drainSaveQueue(){
+  if(saveRunning) return;
+  saveRunning = true;
+  try{
+    while(saveQueue.length > 0){
+      const item = saveQueue.shift();
+      let ok = false;
+      if(currentUser && currentUser.id === item.uid){
+        ok = await _performSaveToCloud(item.ym);
+      }
+      item.resolvers.forEach(r => r(ok));
+    }
+  } finally {
+    saveRunning = false;
+  }
+}
+async function saveNow(){
+  if(!currentUser){
+    try{
+      const ym=document.getElementById("month").value;
+      localStorage.setItem("lsa_backup_"+ym, JSON.stringify({rows, retain:retainHours, retainU, at:Date.now()}));
+      lsSet("lsa_dead_hours",String(deadHours)); lsSet("lsa_total_salary",String(totalSalary));
+      setSyncStatus(translateText("已儲存到此裝置 ✓"));
+      if(typeof showSaveMark==="function") showSaveMark();
+    }catch(e){ alert(translateText("儲存失敗")); }
+    return;
+  }
+  clearTimeout(saveTimer);
+  const ok = await saveToCloud();
+  let settingsOk = true;
+  if(settingsDirty) settingsOk = await saveSettingsToCloud();
+  alert(translateText((ok && settingsOk) ? "已儲存到你帳戶 ✓" : "儲存失敗，請睇頁頂同步狀態"));
+}
+async function initAuth(){
+  if(!supabaseClient){
+    document.getElementById("authStatus").textContent = "未設定 Supabase（見 SETUP.md），而家係離線模式。";
+    return;
+  }
+  const { data } = await supabaseClient.auth.getSession();
+  currentUser = data.session ? data.session.user : null;
+  updateAuthUI();
+  if(currentUser){
+    const restored = restorePendingForUser(currentUser.id);
+    if(restored) render(false);
+    loadFromCloud(); loadDeadFromCloud(); loadPrevMonths(); loadDaysFromCloud(document.getElementById("month").value);
+    if(restored){
+      Object.keys(dirtyMonths).forEach(ym=>saveToCloud(ym));
+      if(settingsDirty) saveSettingsToCloud();
+    }
+  }
+  supabaseClient.auth.onAuthStateChange((_e, session)=>{
+    const newUser = session ? session.user : null;
+    const prevId = currentUser && currentUser.id;
+    const changed = (newUser && newUser.id) !== prevId;
+    const wasManual = manualSignOut;
+    manualSignOut = false;
+    let stashedUnsynced = false;
+    if(changed){
+      clearTimeout(saveTimer);
+      clearTimeout(settingsRetryTimer);
+      window._prevSig = null; window._setSig = null; window._missingUploadedFor = null;
+      prevMonthsData = [];
+      if(window.lsaChannel){ supabaseClient.removeChannel(window.lsaChannel); window.lsaChannel = null; }
+      if(prevId){
+        if(!wasManual && (localDirty || settingsDirty || anyMonthDirty())){
+          stashPendingForUser(prevId);
+          stashedUnsynced = true;
+        }
+        try{
+          Object.keys(localStorage)
+            .filter(k=>k.startsWith("lsa_backup_")||k==="lsa_dead_hours"||k==="lsa_total_salary"||k==="lsa_dead_u"||k==="lsa_salary_u"||k==="lsa_settings_dirty"||k==="lsa_vl")
+            .forEach(k=>localStorage.removeItem(k));
+        }catch(e){}
+        deadHours = 0; totalSalary = 0; retainHours = 0; retainU = 0; deadU = 0; salaryU = 0;
+        settingsDirty = false;
+        dirtyMonths = Object.create(null);
+        const re = document.getElementById("retainHours"); if(re) re.value = 0;
+        const de = document.getElementById("deadHours"); if(de) de.value = 0;
+        const se = document.getElementById("totalSalary"); if(se) se.value = 0;
+        rows = daysInMonth(activeMonth || document.getElementById("month").value || new Date().toLocaleDateString("en-CA").slice(0,7));
+      }
+      localDirty = false;
+    }
+    currentUser = newUser;
+    updateAuthUI();
+    if(stashedUnsynced && !currentUser){
+      setSyncStatus("登入狀態已失效，未同步改動已暫存於本機，重新登入後會自動同步");
+    }
+    if(currentUser && changed){
+      const restored = restorePendingForUser(currentUser.id);
+      setTimeout(()=>{
+        loadFromCloud(); loadDeadFromCloud(); loadPrevMonths(); loadDaysFromCloud(document.getElementById("month").value);
+        if(restored){
+          Object.keys(dirtyMonths).forEach(ym=>saveToCloud(ym));
+          if(settingsDirty) saveSettingsToCloud();
+        }
+      }, 0);
+    }
+    if(changed) render(false);
+  });
+}
+function updateAuthUI(){
+  const loggedIn = !!currentUser;
+  const form = document.getElementById("authForm"); if(form) form.style.display = loggedIn ? "none" : "";
+  document.getElementById("logoutBtn").style.display = loggedIn ? "" : "none";
+  document.getElementById("authStatus").textContent = loggedIn
+    ? ("已登入：" + (currentUser.email || currentUser.id) + "，資料會自動同步。")
+    : "未登入：資料只會留喺呢部裝置，登入後會自動同步。";
+  if(!loggedIn) setSyncStatus("");
+}
+</script>
+<script>
+const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+let rows = []; // {date, wd, in, out}
+
+function parseTime(v){
+  if(v===null||v===undefined||v==="") return null;
+  const raw = String(v).trim();
+  const cm = raw.match(/^(\d{1,2}):(\d{1,2})$/);
+  if(cm){
+    const h = parseInt(cm[1],10), m = parseInt(cm[2],10);
+    if(h>23||m>59) return null;
+    return h*60+m;
+  }
+  if(!/^\d{1,4}$/.test(raw)) return null;
+  if(raw.length<=2){
+    const n = parseInt(raw,10);
+    if(n<=23) return n*60;
+    if(n<=59) return n; // 舊資料 00:24–00:59（如 "30"）
+    return null;
+  }
+  const s = raw.padStart(4,"0");
+  const h = parseInt(s.slice(0,2),10), m = parseInt(s.slice(2,4),10);
+  if(h>23||m>59) return null;
+  return h*60+m;
+}
+function fmtHM(mins){
+  if(mins===null) return "";
+  const h=Math.floor(mins/60), m=mins%60;
+  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+}
+function toDT(dateStr, mins){
+  // dateStr yyyy-mm-dd
+  const [y,mo,d] = dateStr.split("-").map(Number);
+  const dt = new Date(y, mo-1, d, 0, 0, 0, 0);
+  dt.setMinutes(mins);
+  return dt;
+}
+
+function daysInMonth(ym){
+  const [y,m] = ym.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const arr=[];
+  for(let d=1; d<=last; d++){
+    const ds = ym+"-"+String(d).padStart(2,"0");
+    const [yy,mm,dd]=ds.split("-").map(Number);
+    const wd = WD[new Date(yy,mm-1,dd).getDay()];
+    arr.push({date:ds, wd, in:"", out:""});
+  }
+  return arr;
+}
+
+let activeMonth = null;
+function applyLocalBackup(ym){
+  try{
+    const bk = JSON.parse(localStorage.getItem("lsa_backup_"+ym) || "null");
+    if(bk && Array.isArray(bk.rows)){
+      const bkAt = (isFinite(bk.at)&&bk.at>0)?Math.floor(bk.at):0;
+      const map = Object.fromEntries(bk.rows.map(r=>[r.date,r]));
+      rows = rows.map(r=>{
+        if(!map[r.date]) return r;
+        const m = {...r, ...map[r.date]};
+        if(!m.u && bkAt && (m.in||m.out||m.take||(m.type&&m.type!=="work"))) m.u = bkAt;
+        return m;
+      });
+      retainHours = Math.max(0, parseFloat(bk.retain)||0);
+      retainU = (isFinite(bk.retainU)&&bk.retainU>0)?Math.floor(bk.retainU):0;
+    }
+  }catch(e){}
+}
+async function buildMonth(){
+  const monthEl = document.getElementById("month");
+  let ym = monthEl.value;
+  // 第七輪：月份欄被清空時，唔好跳去固定嘅 2026-12，保留而家顯示緊嘅月份
+  if(!/^\d{4}-\d{2}$/.test(ym)){
+    ym = activeMonth || new Date().toLocaleDateString("en-CA").slice(0,7);
+    monthEl.value = ym;
+    if(ym === activeMonth) return;
+  }
+  if(activeMonth && activeMonth !== ym && (localDirty || dirtyMonths[activeMonth]) && currentUser){
+    const prevUid = currentUser.id;
+    const prevYm = activeMonth;
+    clearTimeout(saveTimer);
+    await saveToCloud(prevYm);
+    if(currentUser && currentUser.id !== prevUid) return;
+  }
+  activeMonth = ym;
+  rows = daysInMonth(ym);
+  retainHours = 0;
+  retainU = 0;
+  applyLocalBackup(ym);
+  syncLocalDirtyFlag();
+  const re = document.getElementById("retainHours"); if(re) re.value = retainHours;
+  const today = new Date().toLocaleDateString("en-CA");
+  selectedDate = today.startsWith(ym) ? today : ym + "-01";
+  render(false);
+  loadFromCloud();
+}
+
+function loadSample(){
+  document.getElementById("month").value = "2026-12";
+  activeMonth = "2026-12";
+  rows = daysInMonth("2026-12");
+  const now = Date.now();
+  const map = {
+    "2026-12-01":["730","2106"], "2026-12-02":["730","2106"], "2026-12-03":["730","2106"],
+    "2026-12-04":["730","1806"], "2026-12-07":["830","2106"], "2026-12-08":["730","2106"],
+    "2026-12-09":["730","2106"], "2026-12-10":["730","2106"], "2026-12-11":["730","1806"],
+    "2026-12-14":["730","2136"], "2026-12-15":["730","2106"], "2026-12-16":["730","2106"],
+    "2026-12-17":["730","2106"], "2026-12-18":["730","1706"],
+  };
+  rows.forEach(r=>{ if(map[r.date]){ r.in=map[r.date][0]; r.out=map[r.date][1]; r.u=now; }});
+  render();
+  if(currentUser){ clearTimeout(saveTimer); saveToCloud(); }
+  else setSyncStatus("樣本已載入，登入後撳「儲存到帳戶」保存");
+}
+
+function clearAll(){
+  // 不可還原嘅操作：先顯示 app 內確認對話框，用戶揀「確定清空」先會真正清空
+  openClearMonthConfirm();
+}
+
+let clearMonthYm = null;       // 開對話框時要清空嘅月份
+let clearMonthOpener = null;   // 關閉後將焦點還返俾原本嘅按鈕
+function clearMonthIsOpen(){
+  const ov=document.getElementById("clearMonthOverlay");
+  return !!ov && ov.classList.contains("show");
+}
+function openClearMonthConfirm(){
+  const ym = currentYm();
+  clearMonthYm = ym;
+  clearMonthOpener = document.activeElement;
+  document.getElementById("clearMonthTitle").textContent = "確定要清空 " + ym + " 成個月嘅紀錄？";
+  document.getElementById("clearMonthConfirm").textContent = "確定清空 " + ym;
+  document.getElementById("clearMonthOverlay").classList.add("show");
+  try{ applyLang(); }catch(e){}
+  const c=document.getElementById("clearMonthCancel"); if(c) c.focus();
+}
+function cancelClearMonth(){
+  if(!clearMonthIsOpen()) return;
+  document.getElementById("clearMonthOverlay").classList.remove("show");
+  clearMonthYm = null;
+  try{ if(clearMonthOpener && clearMonthOpener.focus) clearMonthOpener.focus(); }catch(e){}
+  clearMonthOpener = null;
+}
+function confirmClearMonth(){
+  if(!clearMonthIsOpen()) return;
+  const ym = clearMonthYm;
+  cancelClearMonth();
+  // 如果對話框開咗之後月份變咗，就唔清空，避免清錯月份
+  if(!ym || ym !== currentYm()) return;
+  const now = Date.now();
+  rows.forEach(r=>{r.in="";r.out="";r.take="";r.type="work";r.part="";r.u=now;});
+  retainHours = 0;
+  retainU = now;
+  const re=document.getElementById("retainHours"); if(re) re.value=0;
+  render();
+}
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && clearMonthIsOpen()){ e.preventDefault(); cancelClearMonth(); }
+});
+
+function compute(rowsArg, seedPrev, _depth=0){
+  // 滾動 24 小時期間：維護 prevStartDT（上一班有效起計 Date）
+  let prevStartDT = null;      // 上一日有效起計時間
+  let prevLSA = false;         // 上一日是否申領
+  let lastClaimEndDT = null; // 上一次申領嘅收工時間（後一日收工要同前一日收工至少隔24小時）
+  if(seedPrev && _depth < 12){
+    // 跨月：上月最後一次申領帶入今月頭，24小時規則唔會喺1號失效；申領次數照舊每月重新計
+    try{
+      const cur = (rowsArg||rows).find(r=>r.date && r.date[0]!=="_");
+      if(cur){
+        const pym = prevYmOf(cur.date.slice(0,7));
+        const pm = allMonthsData().find(m=>m.month===pym);
+        if(pm){
+          const prows = pm.rows.filter(r=>r.date && r.date[0]!=="_");
+          const pres = compute(prows, true, _depth+1);
+          const lastClaim = [...pres].reverse().find(o=>o.lsa);
+          if(lastClaim) lastClaimEndDT = lastClaim.endDT;
+          const lastDay = pres[pres.length-1];
+          if(lastDay && lastDay.lsa){ prevLSA = true; prevStartDT = lastDay.effStartDT; }
+        }
+      }
+    }catch(e){}
+  }
+  let count = 0;
+  const out = [];
+
+  (rowsArg||rows).forEach(r=>{
+    const inM = ((r.type==="VL" && r.part!=="AM" && r.part!=="PM") || (r.type==="TO" && r.part!=="AM" && r.part!=="PM" && r.part!=="custom")) ? null : parseTime(r.in);
+    const outM = ((r.type==="VL" && r.part!=="AM" && r.part!=="PM") || (r.type==="TO" && r.part!=="AM" && r.part!=="PM" && r.part!=="custom")) ? null : parseTime(r.out);
+    const has = inM!==null && outM!==null && inM!==outM;
+
+    if(!has){
+      out.push({r, startDT:null, endDT:null, effStartDT:null, effH:null, lsa:false, count:null, pct:"", status:"", workH:0, otH:0});
+      prevStartDT = null;
+      prevLSA = false;
+      return;
+    }
+
+    // 班次開始
+    let startDT = toDT(r.date, inM);
+    // 班次結束（若 <= 開始，當跨午夜 +1 日）
+    let endDT = toDT(r.date, outM);
+    if(endDT <= startDT) endDT = new Date(endDT.getTime() + 86400000);
+
+    // 有效起計：若上一日 LSA，取 max(本班開始, 上一日有效起計+24h)；否則本班開始
+    let effStartDT = startDT;
+    if(prevLSA && prevStartDT){
+      const nextWindow = new Date(prevStartDT.getTime() + 86400000);
+      if(nextWindow > effStartDT) effStartDT = nextWindow;
+    }
+
+    // 有效時數：在 [effStart, effStart+24h) 內與 [start,end] 重疊的連續時數
+    // 由於本班是連續，取 endDT 與 effStart 的差（但不超過 effStart+24h）
+    const windowEnd = new Date(effStartDT.getTime() + 86400000);
+    const effEnd = endDT < windowEnd ? endDT : windowEnd;
+    let effH = (effEnd - effStartDT) / 3600000;
+    if(effH < 0) effH = 0;
+    effH = Math.round(effH*100)/100;
+
+    // 後一日收工時間要同上一次申領收工至少隔24小時，否則整班不可申領
+    // 例如 12-07 21:06 收工可申領，12-08 21:06 收工相隔正好24小時，可申領
+    const tooSoon = false; // 官方邏輯：滾動24小時窗口
+    const lsa = effH >= 12 && !tooSoon;
+    if(lsa){ count++; lastClaimEndDT = endDT; }
+
+    const pct = lsa ? (count<=10 ? "100%" : "50%") : "";
+    const status = lsa ? "可申領 🍱" : (tooSoon && effH >= 12 ? "不足12小時" : "不足12小時 ("+effH+"h)");
+
+    const workMin = Math.round((endDT-startDT)/60000);
+    const workH = Math.round(workMin/60*100)/100;
+    const otRaw = (workMin - 576)/60;
+    const takeH = Math.max(0, parseFloat(r.take)||0);
+    const otH = (r.type==="MT" || r.type==="TO" || takeH>0) ? 0 : (workMin > 576 ? Math.floor((workMin-576)/30)/2 : 0);
+    out.push({r, startDT, endDT, effStartDT, effH, lsa, count: lsa?count:null, pct, status, workH, otH});
+
+    // 更新狀態給下一日
+    prevStartDT = effStartDT;
+    prevLSA = lsa;
+  });
+
+  return out;
+}
+
+function render(save=true){
+  if(!save){ try{ window._snapYm = activeMonth || document.getElementById("month").value;
+    window._snap = {}; rows.forEach(r=>{ window._snap[r.date]=rowSig(r); }); }catch(e){} }
+  const res = compute(rows, true);
+  // OT 結餘：死鐘優先被放取工時扣減，其後先生鐘
+  let deadRemain = openingDeadFor(activeMonth || document.getElementById("month").value || new Date().toLocaleDateString("en-CA").slice(0,7)), liveRemain = 0, monthOT = 0, monthTake = 0, monthFromLive = 0;
+  res.forEach(o=>{
+    liveRemain += o.otH; monthOT += o.otH;
+    let take = dayTakeHours(o.r);
+    monthTake += take;
+    const fromDead = Math.min(deadRemain, take); deadRemain -= fromDead; take -= fromDead;
+    const fromLive = Math.min(liveRemain, take); liveRemain -= fromLive; monthFromLive += fromLive;
+    o.takeTotal = Math.round(dayTakeHours(o.r)*100)/100;
+    o.deadRemain = Math.round(deadRemain*100)/100;
+    o.liveRemain = Math.round(liveRemain*100)/100;
+    o.totalRemain = Math.round((deadRemain+liveRemain)*100)/100;
+    o.overLimit = o.totalRemain > CFG.balanceLimit;
+  });
+  const otEl = document.getElementById("otSummary");
+  if(otEl){
+    const total = Math.round((deadRemain+liveRemain)*100)/100; window._liveRemain=liveRemain;
+    otEl.innerHTML = `
+      <div class="stat"><span>固定餘額</span><b>${Math.round(deadRemain*100)/100}</b></div>
+      <div class="stat"><span>活動餘額（當月 OT ${Math.round(monthOT*100)/100}，扣生鐘 ${Math.round(monthFromLive*100)/100}；放取 ${Math.round(monthTake*100)/100} 先扣死鐘）</span><b>${Math.round(liveRemain*100)/100}</b></div>
+      <div class="stat" style="${total>59.5?'border-color:#dc2626;background:#fef2f2':''}"><span>總餘額（上限 59.5）</span><b style="${total>59.5?'color:#dc2626':''}">${total}</b></div>
+      <div class="stat"><span>超時金（${Math.round(liveRemain*100)/100} 小時）</span><b>$${Math.floor(liveRemain*totalSalary/CFG.otDivisor).toLocaleString()}</b></div>
+    `;
+  }
+  syncAuxInputs();
+  const deadEl = document.getElementById("deadHours");
+  if(deadEl && document.activeElement !== deadEl) deadEl.value = deadHours;
+  const salEl = document.getElementById("totalSalary");
+  if(salEl && document.activeElement !== salEl) salEl.value = totalSalary;
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  // 月曆：收疊所有日子，撳邊日展開邊日（預設展開今日）
+  const cal = document.getElementById("calendar");
+  if(cal && res.length){
+    const first = new Date(res[0].r.date + "T00:00:00");
+    const lead = (first.getDay()+6)%7; // Mon=0
+    let html = ["一","二","三","四","五","六","日"].map(d=>`<div class="cal-head">${d}</div>`).join("");
+    for(let i=0;i<lead;i++) html += "<div></div>";
+    const todayStr2 = new Date().toLocaleDateString("en-CA");
+    res.forEach(o=>{
+      const dayNum = parseInt(o.r.date.slice(8),10);
+      const lsaMark = o.lsa ? '<span class="plus">✓ 🍱</span>' : (o.startDT ? '<span class="minus">✗</span>' : '<span style="color:#cbd5e1">—</span>');
+      const earn = o.otH>0 ? `<div class="earn plus">+${o.otH}</div>` : "";
+      const minus = o.takeTotal>0 ? `<div class="earn minus">-${o.takeTotal}</div>` : "";
+      const typeTag = o.r.type==="MT" ? `<div class="earn">✚ MT${o.r.part?" "+o.r.part:""}</div>`
+        : o.r.type==="VL" ? `<div class="earn">🏖 VL</div>`
+        : o.r.type==="TO" ? `<div class="earn">TO${o.r.part?" "+o.r.part:""}</div>` : "";
+      html += `<div class="cal-cell ${o.r.date===todayStr2?"today":""} ${o.r.date===selectedDate?"selected":""} ${o.overLimit?"warn":""}" onclick="selectDay('${o.r.date}')">
+        <div class="d">${dayNum}</div>${o.r.date===todayStr2?'<div class="today-tag">今日</div>':""}<div class="lsa">${lsaMark}</div>${typeTag}${earn}${minus}<div class="cum">累計 ${o.totalRemain}</div></div>`;
+    });
+    cal.innerHTML = html;
+  }
+
+  res.forEach(o=>{
+    if(o.r.date !== selectedDate) return;
+    const div = document.createElement("div");
+    const todayStr = new Date().toLocaleDateString("en-CA");
+    div.className = "day" + (o.startDT===null ? " off" : "") + (o.overLimit ? " warn" : "") + (o.r.date===todayStr ? " today" : "");
+    div.id = "todayCard";
+    const badge = o.lsa ? `<button class="pill ok" onclick="showClaimInfo('${o.r.date}')">可申領</button>` : (o.startDT ? `<button class="pill no" onclick="showClaimInfo('${o.r.date}')">不可</button>` : '');
+    const pct = o.pct ? `<span class="pill blue">${o.pct}</span>` : '';
+    div.innerHTML = `
+      <div class="day-head"><span class="date">${o.r.date}</span><span class="wd">${wdLabel(o.r.wd)}</span><div class="spacer"></div>${badge} ${pct}<button class="danger" style="padding:5px 10px;font-size:12px" onclick="clearDay('${o.r.date}')">清空當日</button></div>
+      <div class="type-row">
+        <button class="${(!o.r.type||o.r.type==="work")?"active":""}" onclick="setDayType('${o.r.date}','work')">上班日</button>
+        <button class="${(o.r.type&&o.r.type!=="work")||leaveOpen?"active":""}" onclick="toggleLeave()">放假 ▾</button>
+      </div>
+      ${(leaveOpen || (o.r.type && o.r.type!=="work")) ? `
+      <div class="leave-panel">
+        <div class="scroll-row">
+          <button class="${leaveType==="TO"||o.r.type==="TO"?"active":""}" onclick="chooseLeaveType('${o.r.date}','TO')">TO</button>
+          <button class="${leaveType==="MT"||o.r.type==="MT"?"active":""}" onclick="chooseLeaveType('${o.r.date}','MT')">✚ MT</button>
+          <button class="${leaveType==="VL"||o.r.type==="VL"?"active":""}" onclick="chooseLeaveType('${o.r.date}','VL')">🏖 VL</button>
+        </div>
+        ${(leaveType==="TO"||(!leaveType&&o.r.type==="TO")) ? `
+        <div class="scroll-row" style="margin-top:8px">
+          <button class="${o.r.type==="TO"&&o.r.part==="AM"?"active":""}" onclick="setLeave('${o.r.date}','TO','AM')">TO AM</button>
+          <button class="${o.r.type==="TO"&&o.r.part==="PM"?"active":""}" onclick="setLeave('${o.r.date}','TO','PM')">TO PM</button>
+          <button class="${o.r.type==="TO"&&!o.r.part?"active":""}" onclick="setLeave('${o.r.date}','TO','')">TO 全日</button>
+          <button onclick="customLeave('${o.r.date}','TO')">自訂</button>
+        </div>` : ""}
+        ${(leaveType==="MT"||(!leaveType&&o.r.type==="MT")) ? `
+        <div class="scroll-row" style="margin-top:8px">
+          <button class="${o.r.type==="MT"&&o.r.part==="AM"?"active":""}" onclick="setLeave('${o.r.date}','MT','AM')">✚ MT AM</button>
+          <button class="${o.r.type==="MT"&&o.r.part==="PM"?"active":""}" onclick="setLeave('${o.r.date}','MT','PM')">✚ MT PM</button>
+          <button onclick="customLeave('${o.r.date}','MT')">自訂</button>
+        </div>` : ""}
+      </div>` : ""}
+      <div class="time-block">
+      <div class="tb-label">上班時間</div>
+        <div class="scroll-row">
+          ${[730,830].map(v=>`<button class="${parseInt(o.r.in)===v?"active":""}" onclick="setStart('${o.r.date}','${v}')">${String(Math.floor(v/100)).padStart(2,"0")}:${String(v%100).padStart(2,"0")}</button>`).join("")}
+          <input inputmode="numeric" value="${(o.r.in && ![730,830].includes(parseInt(o.r.in)))?o.r.in:""}" onchange="onEdit('${o.r.date}','in',this.value)" placeholder="自訂 730">
+        </div>
+      </div>
+      <div class="time-block">
+        <div class="tb-label">下班時間</div>
+        <div class="scroll-row">
+          ${[1806,2036,2106].map(v=>`<button class="${parseInt(o.r.out)===v?"active":""}" onclick="setEnd('${o.r.date}','${v}')">${String(Math.floor(v/100)).padStart(2,"0")}:${String(v%100).padStart(2,"0")}</button>`).join("")}
+          <input inputmode="numeric" value="${o.r.out||""}" onchange="onEdit('${o.r.date}','out',this.value)" placeholder="自訂 2106">
+        </div>
+      </div>
+      <div class="ot-inputs">
+        <label>當日 OT（小時）<input value="${o.otH}" disabled></label>
+        <label>放取工時（小時）<input type="number" min="0" step="0.5" inputmode="decimal" value="${o.r.take||""}" onchange="onTake('${o.r.date}',this.value)" placeholder="0"></label>
+      </div>
+      ${o.r.type==="TO" ? `<div class="status">${toStatusText(o.r)}</div>` : ""}
+      ${o.r.type==="VL" ? `<div class="status">VL 年假：不計工時，不扣累計</div>` : ""}
+      ${o.r.type==="MT" ? `<div class="status">MT 醫療半日：不扣累計工時，當日不賺取超時工時</div>` : ""}
+      ${(parseFloat(o.r.take)||0)>0 && o.r.type!=="MT" ? `<div class="status">當日曾放取工時，不賺取超時工時</div>` : ""}
+      ${o.overLimit ? `<div class="warn-banner">⚠ 死鐘＋生鐘累計 ${o.totalRemain} 小時，已超過 59.5 小時</div>` : ""}
+      ${o.startDT ? `<div class="day-meta">
+        <span>班次 <b>${fmtDT(o.startDT)} – ${fmtDT(o.endDT)}</b></span>
+        <span>有效起計 <b>${fmtDT(o.effStartDT)}</b></span>
+        <span>有效時數 <b>${o.effH} 小時</b></span>
+        <span>累計 <b>${o.count!==null?o.count:"—"}</b></span>
+        <span>固定餘額 <b>${o.deadRemain}</b></span>
+        <span>活動餘額 <b>${o.liveRemain}</b></span>
+      </div><div class="day-status">${o.status}</div>` : '<div class="day-status">休息日</div>'}
+    `;
+    tbody.appendChild(div);
+  });
+
+  // 摘要
+  const total = res.filter(o=>o.lsa).length;
+  const full = Math.min(total,10);
+  const half = Math.max(0,total-10);
+  const mealAmount = full*CFG.mealFull + half*CFG.mealHalf;
+  document.getElementById("summary").innerHTML = `
+    <div class="summary-bar" style="grid-column:1/-1">
+      <div><span class="big">🍱 ${total} 次</span><div class="detail">全 ${full} · 半 ${half} · 工作 ${res.filter(o=>o.startDT).length} 日</div></div>
+      <div class="amount">$${mealAmount.toLocaleString()}</div>
+    </div>
+  `;
+  if(save){
+    // 逐日蓋修改時間，俾兩部手機逐日合併用
+    try{
+      const ym0 = activeMonth || document.getElementById("month").value || new Date().toLocaleDateString("en-CA").slice(0,7);
+      if(window._snapYm !== ym0){ window._snapYm = ym0; window._snap = {}; }
+      const now = Date.now();
+      rows.forEach(r=>{ const sg=rowSig(r);
+        if(window._snap[r.date] !== undefined && window._snap[r.date] !== sg) r.u = now;
+        window._snap[r.date] = sg; });
+    }catch(e){}
+    // 每個改動自動保存：本機冗餘備份 + 登入帳戶雲端
+    try{
+      const ym = activeMonth || document.getElementById("month").value || new Date().toLocaleDateString("en-CA").slice(0,7);
+      localStorage.setItem("lsa_backup_"+ym, JSON.stringify({rows, retain: retainHours, retainU, at: Date.now()}));
+    }catch(e){}
+    if(typeof markSaved==="function") markSaved();
+    scheduleSave();
+  }
+}
+
+function toStatusText(r){
+  if(r.part==="AM" || r.part==="PM") return "TO 半日（"+r.part+"）：扣減累計工時 4 小時 48 分（先扣死鐘，後扣生鐘）";
+  if(r.part==="custom"){
+    const h = Math.max(0, parseFloat(r.take)||0);
+    return "TO 自訂：扣減累計工時 "+h+" 小時（先扣死鐘，後扣生鐘）";
+  }
+  return "TO 放假：扣減累計工時 9 小時 36 分（先扣死鐘，後扣生鐘）";
+}
+function fmtDT(dt){
+  const y=dt.getFullYear(), m=String(dt.getMonth()+1).padStart(2,"0"), d=String(dt.getDate()).padStart(2,"0");
+  const h=String(dt.getHours()).padStart(2,"0"), mi=String(dt.getMinutes()).padStart(2,"0");
+  return `${m}-${d} ${h}:${mi}`;
+}
+
+let leaveOpen = false;
+let leaveType = null;
+function toggleLeave(){ leaveOpen = !leaveOpen; if(!leaveOpen) leaveType = null; render(false); }
+function chooseLeaveType(date, type){
+  leaveType = type;
+  if(type==="VL"){ openVLCalendar(date); return; }
+  render(false);
+}
+function customLeave(date, type){
+  const v = prompt(translateText("自訂時段：入放取工時（小時）"), "2");
+  if(v===null) return;
+  const r = rows.find(x=>x.date===date); if(!r) return;
+  r.type = type; r.part = "custom";
+  r.take = (type==="MT") ? "" : String(Math.max(0, parseFloat(v)||0));
+  render();
+}
+function setLeave(date, type, part){
+  const r = rows.find(x=>x.date===date); if(!r) return;
+  if(r.part==="custom" || type==="MT" || type==="VL") r.take = "";
+  r.type = type; r.part = part || "";
+  render();
+}
+function setDayType(date, type){
+  const r = rows.find(x=>x.date===date); if(!r) return;
+  if(r.part==="custom") r.take = "";
+  r.type = type; r.part = "";
+  if(type==="work") leaveOpen = false;
+  render();
+}
+function setStart(date, v){ const r=rows.find(x=>x.date===date); if(!r) return; if(v) r.in=v; render(); }
+function setEnd(date, v){ const r=rows.find(x=>x.date===date); if(!r) return; if(v) r.out=v; render(); }
+function clearDay(date){
+  const r = rows.find(x=>x.date===date);
+  if(!r) return;
+  r.in = ""; r.out = ""; r.type = "work"; r.take = ""; r.part = ""; r.u = Date.now();
+  render();
+}
+let _lpTimer=null,_lpFired=false,_lpX=0,_lpY=0;
+document.addEventListener("pointerdown",e=>{
+  if(e.button!==0){ _lpFired=false; return; }
+  const cell=e.target.closest(".cal-cell"); if(!cell) return;
+  const m=(cell.getAttribute("onclick")||"").match(/'(\d{4}-\d{2}-\d{2})'/); if(!m) return;
+  _lpFired=false; _lpX=e.clientX; _lpY=e.clientY;
+  if(_lpTimer) clearTimeout(_lpTimer);
+  _lpTimer=setTimeout(()=>{
+    _lpFired=true;
+    if(navigator.vibrate) navigator.vibrate(30);
+    if(confirm(translateText("清除")+" "+m[1]+" ?")) clearDay(m[1]);
+  },600);
+});
+["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,()=>{ if(_lpTimer) clearTimeout(_lpTimer); }));
+document.addEventListener("pointermove",e=>{
+  if(_lpTimer && Math.hypot(e.clientX-_lpX,e.clientY-_lpY)>10) clearTimeout(_lpTimer);
+});
+document.addEventListener("click",e=>{
+  if(_lpFired && e.target.closest(".cal-cell")){ e.stopPropagation(); e.preventDefault(); _lpFired=false; }
+},true);
+document.addEventListener("contextmenu",e=>{
+  const cell=e.target.closest(".cal-cell"); if(!cell) return;
+  e.preventDefault();
+  if(_lpTimer) clearTimeout(_lpTimer);
+  if(_lpFired) return;
+  const m=(cell.getAttribute("onclick")||"").match(/'(\d{4}-\d{2}-\d{2})'/); if(!m) return;
+  if(confirm(translateText("清除")+" "+m[1]+" ?")) clearDay(m[1]);
+});
+function onTake(date, val){
+  const r = rows.find(x=>x.date===date);
+  if(!r) return;
+  r.take = val.trim()==="" ? "" : String(Math.max(0, parseFloat(val)||0));
+  render();
+}
+function onEdit(date, field, val){
+  const r = rows.find(x=>x.date===date);
+  if(!r) return;
+  const t = parseTime(val);
+  r[field] = (val.trim()==="" ? "" : (t===null ? r[field] : String(Math.floor(t/60)).padStart(2,"0")+String(t%60).padStart(2,"0")));
+  render();
+}
+
+
+function toggleCsvMenu(e){
+  if(e) e.stopPropagation();
+  const m=document.getElementById("csvMenu"); m.hidden=!m.hidden;
+}
+document.addEventListener("click",()=>{ const m=document.getElementById("csvMenu"); if(m) m.hidden=true; });
+function parseCSV(text){
+  const rows=[]; let row=[], cur="", q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; }
+      else cur+=ch;
+    }else if(ch==='"' && cur==="") q=true;
+    else if(ch===","){ row.push(cur); cur=""; }
+    else if(ch==="\n" || ch==="\r"){
+      if(ch==="\r" && text[i+1]==="\n") i++;
+      row.push(cur); cur=""; rows.push(row); row=[];
+    }else cur+=ch;
+  }
+  if(cur!=="" || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(c=>String(c).trim()!==""));
+}
+function shiftYM(ym, offset){
+  const y=+ym.slice(0,4), m=+ym.slice(5,7)-1+offset;
+  const d=new Date(y,m,1);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+function importCSV(input){
+  const f=input.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=async ()=>{
+    try{
+      const text=String(reader.result).replace(/^\uFEFF/,"");
+      const table=parseCSV(text);
+      if(!table.length) throw new Error("empty");
+      const head=table[0];
+      const idx=n=>head.findIndex(h=>String(h).trim()===n);
+      const iDate=Math.max(idx("日期"),idx("Date"));
+      const iIn=Math.max(idx("上班"),idx("Start"));
+      const iOut=Math.max(idx("下班"),idx("End"));
+      const iTake=Math.max(idx("放取工時"),idx("Time taken"));
+      const iType=Math.max(idx("類型"),idx("Type"));
+      const iPart=Math.max(idx("時段"),idx("Part"));
+      if(iDate<0||iIn<0||iOut<0) throw new Error("format");
+      const cell=(c,i)=>i>=0?String(c[i]||"").trim():"";
+      const byMonth={};
+      table.slice(1).forEach(c=>{
+        const date=cell(c,iDate);
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+        const ym=date.slice(0,7);
+        (byMonth[ym]=byMonth[ym]||[]).push({
+          date, in:cell(c,iIn), out:cell(c,iOut),
+          take:cell(c,iTake),
+          type:cell(c,iType)||"work",
+          part:cell(c,iPart), u:Date.now()
+        });
+      });
+      const months=Object.keys(byMonth).sort();
+      if(!months.length) throw new Error("empty");
+      const target=prompt(translateText("匯入到邊個月？(YYYY-MM)"),months[0]);
+      if(!target) return;
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(target)){ alert("YYYY-MM"); return; }
+      const offset=(+target.slice(0,4)*12+ +target.slice(5,7))-(+months[0].slice(0,4)*12+ +months[0].slice(5,7));
+      let applied=0, skipped=0;
+      for(const srcYm of months){
+        const destYm=shiftYM(srcYm,offset);
+        document.getElementById("month").value=destYm;
+        await buildMonth();
+        byMonth[srcYm].forEach(r=>{
+          const row=rows.find(x=>x.date===destYm+"-"+r.date.slice(8));
+          if(row){ Object.assign(row,{in:r.in,out:r.out,take:r.take,type:r.type,part:r.part,u:Date.now()}); applied++; }
+          else skipped++;
+        });
+        render();
+      }
+      if(months.length>1){
+        document.getElementById("month").value=target;
+        await buildMonth();
+      }
+      alert(translateText("已匯入")+" "+applied+" "+translateText("日到")+" "+target+(skipped?"（"+skipped+" 日超出目標月份日數，已略過）":""));
+    }catch(e){ alert(translateText("CSV 格式唔啱")); }
+    input.value="";
+  };
+  reader.readAsText(f);
+}
+function exportCSV(){
+  const res = compute(rows, true);
+  let csv = (lang==="en" ? "Date,Weekday,Start,End,Shift start,Shift end,Effective start,Effective hrs,LSA,Count,Rate,Status,OT,Time taken,Type,Part\n" : "日期,星期,上班,下班,班次開始,班次結束,有效起計,有效時數,LSA,累計,比例,狀態,OT,放取工時,類型,時段\n");
+  res.forEach(o=>{
+    const fields = [
+      o.r.date, o.r.wd, o.r.in, o.r.out,
+      o.startDT?fmtDT(o.startDT):"",
+      o.endDT?fmtDT(o.endDT):"",
+      o.effStartDT?fmtDT(o.effStartDT):"",
+      o.effH!==null?o.effH:"",
+      o.lsa?"1":"",
+      o.count!==null?o.count:"",
+      o.pct,
+      translateText(o.status),
+      o.otH, o.r.take||"", o.r.type||"work", o.r.part||""
+    ];
+    csv += fields.map(v=>{
+      const s=String(v);
+      return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+    }).join(",") + "\n";
+  });
+  const blob = new Blob(["\ufeff"+csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "LSA_" + (document.getElementById("month").value||"2026-12") + ".csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// 初始化：跳到當前月份同今日日期
+(function(){
+  { const t=lsGet("lsa_theme",""); setTheme(["ios","material","iosdark","paper","muji"].includes(t)?t:"ios"); }
+  const now = new Date();
+  const ym = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
+  document.getElementById("month").value = ym; activeMonth = ym;
+  rows = daysInMonth(ym);
+  retainHours = 0;
+  retainU = 0;
+  applyLocalBackup(ym);
+  render(false);
+  { const re=document.getElementById("retainHours"); if(re) re.value=retainHours; }
+  initAuth();
+  // 首次使用唔跳去今日，停喺最上方俾用戶睇清楚標題同教學
+  let firstUse = false;
+  try{ firstUse = !lsGet("lsa_tutorial_seen",""); }catch(e){}
+  if(!firstUse && window.innerWidth>700){
+    setTimeout(()=>{
+      const t = document.getElementById("todayCard");
+      if(t) t.scrollIntoView({behavior:"smooth", block:"start"});
+    }, 600);
+  } else {
+    window.scrollTo(0,0);
+  }
+})();
+</script>
+<div id="saveMark"></div>
+<button id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="回到頂部">↑</button>
+<script>
+function positionFixedCorners(){
+  const bar=document.getElementById("mobileBar");
+  const barRect=bar?bar.getBoundingClientRect():null;
+  const barVisible=barRect&&barRect.height>0&&getComputedStyle(bar).display!=="none";
+  const lift=barVisible?Math.max(14,window.innerHeight-barRect.top+10):14;
+  document.getElementById("saveMark").style.bottom=lift+"px";
+  if(window.innerWidth<=700) document.getElementById("topBtn").style.bottom=lift+"px";
+  else document.getElementById("topBtn").style.bottom="14px";
+}
+window.addEventListener("scroll",()=>{
+  document.getElementById("topBtn").classList.toggle("show", window.scrollY>400);
+  positionFixedCorners();
+},{passive:true});
+window.addEventListener("resize",positionFixedCorners);
+let lastSavedAt = 0;
+let saveMarkTimer = null;
+function markSaved(){
+  lastSavedAt = Date.now();
+  updateSaveMark();
+  const el = document.getElementById("saveMark");
+  positionFixedCorners();
+  el.classList.add("show");
+  clearTimeout(saveMarkTimer);
+  saveMarkTimer = setTimeout(()=>el.classList.remove("show"), 3000);
+}
+function updateSaveMark(){
+  if(!lastSavedAt) return;
+  const el=document.getElementById("saveMark");
+  const t=new Date(lastSavedAt);
+  const mins=Math.floor((Date.now()-lastSavedAt)/60000);
+  const ago = mins<1 ? "剛剛保存" : mins+" 分鐘前保存";
+  el.textContent="✓ "+ago+"（"+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+"）";
+}
+setInterval(updateSaveMark, 30000);
+</script>
+<div id="tutorialOverlay">
+  <div class="tutorial-card">
+    <h2>🍱 使用教學</h2>
+    <div class="sub">第一次用？睇完就識，唔使登入都用得。</div>
+    <ul>
+            <li><b>唔使撳儲存</b>：每個改動即刻自動保存喺你部手機入面，左下角會顯示保存時間。</li>
+      <li><b>離線都用到</b>：紀錄存喺你自己裝置，冇網絡照樣開到、填到、計到，唔會唔見。</li>
+      <li><b>放心，資料係你嘅</b>：未登入嘅紀錄只留喺你部手機，唔會傳去任何地方。</li>
+      <li><b>想換機都睇到？</b>喺「帳戶」頁註冊登入，紀錄就會同步上雲端，換裝置自動載入。</li>
+      <li>死鐘、基本月薪、保留生鐘喺「死鐘／OT」頁入一次就記住。</li>
+      <li><b>加入主畫面</b>：iPhone Safari 撳下方「分享」⬆️ →「加入主畫面」；Android Chrome 撳右上 ⋮ →「安裝應用程式／加入主畫面」。之後撳 🍱 圖示就開到，離線都用到。</li>
+    </ul>
+    <button class="start" onclick="closeTutorial()">開始使用</button>
+  </div>
+</div>
+<script>
+function showTutorial(){ document.getElementById("tutorialOverlay").classList.add("show"); }
+function closeTutorial(){
+  document.getElementById("tutorialOverlay").classList.remove("show");
+  try{ lsSet("lsa_tutorial_seen","1"); }catch(e){}
+}
+try{ if(!lsGet("lsa_tutorial_seen","")) showTutorial(); }catch(e){}
+</script>
+<div id="claimOverlay" style="position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:18px" onclick="if(event.target===this)this.style.display='none'">
+  <div class="tutorial-card">
+    <h2 id="claimTitle"></h2>
+    <div class="sub" id="claimBody" style="font-size:14.5px;line-height:1.6;color:var(--text)"></div>
+    <button class="start" onclick="document.getElementById('claimOverlay').style.display='none'">知道</button>
+  </div>
+</div>
+<script>
+function showClaimInfo(date){
+  const o = compute(rows, true).find(x=>x.r.date===date); if(!o) return;
+  const title = document.getElementById("claimTitle");
+  const body = document.getElementById("claimBody");
+  if(o.lsa){
+    title.textContent = "🍱 可申領";
+    body.innerHTML = "呢日有效時數 <b>"+o.effH+" 小時</b>，達到 12 小時門檻，係今個月第 <b>"+o.count+"</b> 次申領（"+o.pct+"）。<br><br>定義：滾動 24 小時期間內有效工作滿 12 小時，而且先可以申領一次膳食津貼。";
+  } else {
+    title.textContent = "🍱 不可申領";
+    body.innerHTML = "原因：<b>"+o.status+"</b><br><br>定義：滾動 24 小時期間內有效工作要滿 12 小時，而且先可以申領一次膳食津貼；唔符合其中一項，呢日就唔可以申領。";
+  }
+  document.getElementById("claimOverlay").style.display = "flex";
+}
+</script>
+<div id="clearMonthOverlay" role="dialog" aria-modal="true" aria-labelledby="clearMonthTitle" aria-describedby="clearMonthWarn" onclick="if(event.target===this)cancelClearMonth()">
+  <div class="tutorial-card">
+    <h2 id="clearMonthTitle">確定要清空成個月嘅紀錄？</h2>
+    <p id="clearMonthWarn">⚠️ 清空之後數據就不能還原。</p>
+    <div class="clear-month-actions">
+      <button type="button" id="clearMonthConfirm" onclick="confirmClearMonth()">確定清空</button>
+      <button type="button" id="clearMonthCancel" onclick="cancelClearMonth()">取消</button>
+    </div>
+  </div>
+</div>
+<div id="vlOverlay" style="position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:18px">
+  <div class="tutorial-card">
+    <h2>🏖 VL 年假</h2>
+    <div class="sub" id="vlHint">點選第一日，再揀 AM／PM／全日；撳「確定」只放當日，點選另一日就係橫跨一段長假期。</div>
+    <div id="vlCal" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0"></div>
+    <div id="vlPartRow" class="scroll-row" style="display:none"></div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="start" style="margin:0;flex:1;background:var(--card);color:var(--muted);border:1px solid var(--line)" onclick="closeVL()">取消</button>
+      <button class="start" style="margin:0;flex:2" onclick="confirmVL()">確定</button>
+    </div>
+  </div>
+</div>
+<script>
+let vlStart=null, vlStartPart="", vlEnd=null, vlEndPart="";
+function openVLCalendar(date){
+  vlStart=date; vlStartPart=""; vlEnd=null; vlEndPart="";
+  document.getElementById("vlOverlay").style.display="flex";
+  drawVL();
+}
+function closeVL(){ document.getElementById("vlOverlay").style.display="none"; leaveType=null; render(false); }
+function drawVL(){
+  const cal=document.getElementById("vlCal");
+  cal.innerHTML = rows.map(r=>{
+    const d=parseInt(r.date.slice(8),10);
+    const inRange = vlStart && vlEnd && r.date>=vlStart && r.date<=vlEnd;
+    const isEdge = r.date===vlStart || r.date===vlEnd;
+    return `<button onclick="pickVL('${r.date}')" style="padding:10px 0;border-radius:12px;border:1px solid var(--line);font-weight:${isEdge?800:500};background:${isEdge?"var(--blue)":inRange?"var(--bg1)":"var(--card)"};color:${isEdge?"#fff":"var(--text)"}">${d}</button>`;
+  }).join("");
+  const row=document.getElementById("vlPartRow");
+  const hint=document.getElementById("vlHint");
+  if(vlStart && !vlEnd){
+    hint.textContent = "第一日 "+vlStart+"：揀 AM／PM／全日，撳「確定」只放當日；或點選另一日橫跨放長假。";
+    row.style.display="flex";
+    row.innerHTML = ["AM","PM",""].map(part=>`<button class="${vlStartPart===part?"active":""}" onclick="vlStartPart='${part}';drawVL()">${part||"全日"}</button>`).join("");
+  } else if(vlStart && vlEnd){
+    hint.textContent = vlStart+" 至 "+vlEnd+"：最後一日揀 AM／PM／全日，再撳「確定」。";
+    row.style.display="flex";
+    row.innerHTML = ["AM","PM",""].map(part=>`<button class="${vlEndPart===part?"active":""}" onclick="vlEndPart='${part}';drawVL()">${part||"全日"}</button>`).join("");
+  } else { row.style.display="none"; }
+}
+function pickVL(date){
+  if(!vlStart || date<vlStart){ vlStart=date; vlEnd=null; }
+  else if(date===vlStart){ vlEnd=null; }
+  else { vlEnd=date; }
+  drawVL();
+}
+function confirmVL(){
+  if(!vlStart) return;
+  const end = vlEnd || vlStart;
+  rows.forEach(r=>{
+    if(r.date>=vlStart && r.date<=end){
+      r.type="VL";
+      r.take="";
+      r.part = (r.date===vlStart && r.date===end) ? vlStartPart
+             : r.date===vlStart ? vlStartPart
+             : r.date===end ? vlEndPart : "";
+      if(!r.part){ r.in=""; r.out=""; }
+    }
+  });
+  document.getElementById("vlOverlay").style.display="none";
+  leaveType=null; leaveOpen=false;
+  render();
+}
+</script>
+<button id="refreshBtn" onclick="location.reload()" aria-label="重新整理" title="重新整理">↻</button>
+<div id="pullMark">↓ 放開重新整理</div>
+<script>
+// 下拉重新整理：喺最頂向下拉，拉夠距離停住唔放開都會重新整理，放開亦會
+(function(){
+  let startY=null, holdTimer=null, armed=false;
+  const mark=document.getElementById("pullMark");
+  window.addEventListener("touchstart",e=>{
+    if(window.scrollY<=0){ startY=e.touches[0].clientY; armed=false; }
+    else startY=null;
+  },{passive:true});
+  window.addEventListener("touchmove",e=>{
+    if(startY===null) return;
+    const dy=e.touches[0].clientY-startY;
+    if(dy>70){
+      mark.classList.add("show");
+      if(!armed){
+        armed=true;
+        holdTimer=setTimeout(()=>{ mark.textContent="↻ 重新整理中…"; location.reload(); },700);
+      }
+    } else {
+      mark.classList.remove("show");
+      if(armed){ armed=false; clearTimeout(holdTimer); }
+    }
+  },{passive:true});
+  const reset=()=>{
+    mark.classList.remove("show");
+    clearTimeout(holdTimer); startY=null; armed=false;
+  };
+  const end=()=>{
+    if(armed){ mark.textContent="↻ 重新整理中…"; location.reload(); }
+    reset();
+  };
+  window.addEventListener("touchend",end,{passive:true});
+  window.addEventListener("touchcancel",reset,{passive:true});
+})();
+</script>
+<script>
+// 共用帳戶同步：定時 + 返前景 + 即時訂閱，確保另一部手機改動會更新到
+(function(){
+  
+  function refreshCloud(){
+    if(typeof currentUser!=="undefined" && currentUser){
+      if(typeof anyMonthDirty==="function" && anyMonthDirty()){
+        Object.keys(dirtyMonths).forEach(ym=>saveToCloud(ym));
+      } else if(localDirty){
+        saveToCloud();
+      }
+      if(settingsDirty){ saveSettingsToCloud(); }
+      else { loadDeadFromCloud(); }
+      if(!localDirty && !(typeof anyMonthDirty==="function" && dirtyMonths[currentYm()])){
+        loadFromCloud(); loadPrevMonths();
+      }
+    }
+  }
+  setInterval(refreshCloud, 20000);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) refreshCloud(); });
+  window.addEventListener("focus", refreshCloud);
+  window.addEventListener("online", refreshCloud);
+  setInterval(()=>{
+    try{
+      if(supabaseClient && currentUser && !window.lsaChannel){
+        window.lsaChannel = supabaseClient.channel("lsa-sync")
+          .on("postgres_changes",{event:"*",schema:"public",table:"lsa_months",filter:"user_id=eq."+currentUser.id},()=>refreshCloud())
+          .on("postgres_changes",{event:"*",schema:"public",table:"lsa_settings",filter:"user_id=eq."+currentUser.id},()=>refreshCloud())
+          .subscribe();
+      }
+    }catch(e){}
+  },3000);
+})();
+</script>
+
+<button id="langBtn" onclick="toggleLang()" aria-label="Language" title="Language / 語言">EN</button>
+<script>
+// 中英切換：全英文版
+lang = lsGet("lsa_lang", "zh") || "zh";
+const I18N = {"已儲存到此裝置 ✓":"Saved on this device ✓","儲存失敗":"Save failed","加入主畫面":"Add to Home Screen","匯入到邊個月？(YYYY-MM)":"Import to which month? (YYYY-MM)","已匯入":"Imported","日到":"days to","CSV 格式唔啱":"Invalid CSV format","首次設定":"First-time setup","填寫基本月薪同死鐘，先可以準確計超時津薪同累計工時。":"Enter your basic monthly salary and dead clock for accurate overtime pay.","死鐘（小時）":"Dead clock (hours)","請填寫基本月薪":"Please enter your basic monthly salary","確定":"Confirm","昨日":"Prev","明日":"Next","編輯":"Edit","生鐘":"Live","無印簡約":"MUJI Minimal","主畫面 app 建議用電郵登入":"Use email login in the home-screen app","有改動未能同步，登出會遺失。仍然登出？":"Some changes didn\'t sync and will be lost. Log out anyway?","重新載入":"Reload",
+"清空之後數據就不能還原。":"After clearing, the data cannot be restored.",
+"未登入，修改只存本機":"Not logged in; changes are saved on this device only",
+"本機紀錄較新，保留本機並同步上雲端":"Local copy is newer; keeping it and syncing to the cloud",
+"儲存失敗，10 秒後自動重試：":"Save failed, retrying in 10s: ",
+"重新產生該月":"Reload month",
+"計算器":"Calculator","按「本地膳食津貼」滾動 24 小時期間規則計算":"Calculated on the rolling 24-hour LSA rule",
+"只作輔助核對，正式申領以財務科為準":"For reference only; Finance has the final say",
+"帳戶":"Account","月份工具":"Month","統計":"Stats","死鐘／OT":"Dead / OT","死鐘/OT":"Dead / OT",
+"上班日":"Workday","放假 ▾":"Leave ▾","放假":"Leave","清空當日":"Clear day","清除":"Clear",
+"上班時間":"Start time","下班時間":"End time","自訂 730":"Custom 730","自訂 2106":"Custom 2106","自訂":"Custom",
+"當日 OT（小時）":"OT today (hrs)","放取工時（小時）":"Time taken (hrs)",
+"可申領":"Claimable","不可":"Not claimable","休息日":"Rest day","今日":"Today","累計":"Total",
+"死鐘":"Dead clock","基本月薪":"Basic monthly salary","總薪金":"Basic monthly salary","保留生鐘":"Retain live clock",
+"固定餘額":"Dead balance","活動餘額":"Live balance","總餘額（上限 59.5）":"Total (limit 59.5)",
+"超時金":"OT pay","小時":"hrs","全額":"Full","半額":"Half",
+"登入":"Log in","註冊":"Sign up","登出":"Log out","電郵":"Email","密碼":"Password",
+"用 GitHub 登入":"Log in with GitHub","儲存到帳戶":"Save to account","匯出 CSV":"Export CSV",
+"月份":"Month","上一月":"Prev","下一月":"Next","回到今月":"This month",
+"使用教學":"How to use","開始使用":"Get started","知道":"Got it","確定":"Confirm","取消":"Cancel",
+"剛剛保存":"Saved just now","分鐘前保存":"min ago saved",
+"班次":"Shift","有效起計":"Effective from","有效時數":"Effective hrs","累計 —":"Count —",
+"不足12小時":"Under 12 hrs","已超過 59.5 小時":"exceeds 59.5 hrs",
+"TO 放假：扣減累計工時 9 小時 36 分（先扣死鐘，後扣生鐘）":"TO: deducts 9h36m (dead clock first, then live)",
+"TO 半日（AM）：扣減累計工時 4 小時 48 分（先扣死鐘，後扣生鐘）":"TO half day (AM): deducts 4h48m (dead clock first, then live)",
+"TO 半日（PM）：扣減累計工時 4 小時 48 分（先扣死鐘，後扣生鐘）":"TO half day (PM): deducts 4h48m (dead clock first, then live)",
+"登入狀態已失效，未同步改動已暫存於本機，重新登入後會自動同步":"Session ended; unsaved changes are kept locally and will sync when you log back in",
+"設定儲存失敗，10 秒後自動重試：":"Settings save failed, retrying in 10s: ",
+"VL 年假：不計工時，不扣累計":"VL: no hours counted, no deduction",
+"MT 醫療半日：不扣累計工時，當日不賺取超時工時":"MT medical half day: no deduction, no OT that day",
+"當日曾放取工時，不賺取超時工時":"Time taken today: no OT earned",
+"重新整理":"Refresh","放開重新整理":"Release to refresh","重新整理中…":"Refreshing…",
+"資料按登入帳戶分開儲存，換裝置登入同一帳戶即可同步":"Data is stored per account; log in on another device to sync",
+"第一次用？睇完就識，唔使登入都用得。":"First time? No login needed to use it.",
+"撳日曆日子":"Tap a calendar day","，揀上班／放假，再揀上下班時間，":" , choose work/leave and times, ",
+"同 OT 即刻自動計好。":" and OT are calculated instantly.",
+"唔使撳儲存":"No save button needed","：每個改動即刻自動保存喺你部手機入面，左下角會顯示保存時間。":": every change auto-saves on your phone, with the saved time shown bottom-left.",
+"離線都用到":"Works offline","：紀錄存喺你自己裝置，冇網絡照樣開到、填到、計到，唔會唔見。":": records stay on your device and work without network.",
+"放心，資料係你嘅":"Your data is yours","：未登入嘅紀錄只留喺你部手機，唔會傳去任何地方。":": without login, records never leave your phone.",
+"想換機都睇到？":"Want it on another device?","喺「帳戶」頁註冊登入，紀錄就會同步上雲端，換裝置自動載入。":" Sign up in Account to sync to the cloud.",
+"死鐘、基本月薪、保留生鐘喺「死鐘／OT」頁入一次就記住。":"Enter dead clock, salary and retained live clock once in Dead / OT.",
+"點選第一日，再揀 AM／PM／全日；撳「確定」只放當日，點選另一日就係橫跨一段長假期。":"Pick the first day and AM/PM/full day; Confirm for one day, or tap another day for a longer break.",
+"全日":"Full day","年假":"Annual leave",
+"未登入：資料只會留喺呢部裝置，註冊／登入後會自動儲存同步。":"Not logged in: data stays on this device; sign up / log in to sync automatically.",
+"未登入：資料只會留喺呢部裝置，登入後會自動同步。":"Not logged in: data stays on this device; log in to sync automatically.",
+"未設定 Supabase（見 SETUP.md），而家係離線模式。":"Supabase not configured (see SETUP.md); offline mode.",
+"樣本已載入，登入後撳「儲存到帳戶」保存":"Sample loaded; log in and tap Save to account",
+"註冊新帳號":"Create account","重新產生該月":"Rebuild month","清空":"Clear all","餘額":"balance",
+"原因：":"Reason: ","定義：滾動 24 小時期間內有效工作要滿 12 小時，而且先可以申領一次膳食津貼；唔符合其中一項，呢日就唔可以申領。":"Definition: at least 12 effective working hours within the rolling 24-hour window, and at least 24 hours since the previous claim's end time. If either fails, this day is not claimable.",
+"不可申領":"Not claimable","電郵地址":"Email address","密碼（最少 6 位）":"Password (at least 6 characters)","回到頂部":"Back to top",
+"儲存中…":"Saving…","已同步 ✓":"Synced ✓","已載入雲端資料":"Cloud data loaded","未儲存…":"Unsaved…",
+"未登入，修改未儲存到帳戶":"Not logged in; changes are not saved to your account",
+"本機有未儲存修改，唔會俾雲端覆蓋":"Local unsaved changes will not be overwritten by cloud data",
+"雲端未有呢個月資料，修改後會自動儲存":"No cloud data for this month yet; changes will auto-save",
+"載入雲端資料中…":"Loading cloud data…","自訂時段：入放取工時（小時）":"Custom period: enter time taken (hrs)",
+"未設定 Supabase：請先填入 SUPABASE_URL 同 SUPABASE_ANON_KEY":"Supabase is not configured: fill in SUPABASE_URL and SUPABASE_ANON_KEY first",
+"未設定 Supabase":"Supabase is not configured","請輸入電郵同最少 6 位密碼":"Enter your email and a password of at least 6 characters",
+"請輸入電郵同密碼":"Enter your email and password","註冊成功，已登入":"Signed up and logged in",
+"註冊成功，請去電郵撳確認連結，再返嚟登入":"Signed up. Tap the confirmation link in your email, then log in here",
+"請先登入，先可以儲存到帳戶":"Log in first to save to your account","已儲存到你帳戶 ✓":"Saved to your account ✓",
+"儲存失敗，請睇頁頂同步狀態":"Save failed; check the sync status at the top",
+"呢日有效時數":"Effective hours today:","達到 12 小時門檻，係今個月第":"Meets the 12-hour threshold; claim no.",
+"次申領（":"this month (","）。":").","，達到 12 小時門檻，係今個月第":"; meets the 12-hour threshold; claim no.","定義：滾動 24 小時期間內有效工作滿 12 小時，而且先可以申領一次膳食津貼。":"Definition: at least 12 effective working hours within the rolling 24-hour window, and at least 24 hours since the previous claim's end time.",
+"仿書紙":"Paper","iOS 淺色":"iOS light","Android Material You":"Android Material You","iOS 深色":"iOS dark","主題":"Theme"
+};
+const I18N_PATTERNS = [ [/確定要清空 (\d{4}-\d{2}) 成個月嘅紀錄？/g,"Are you sure you want to clear all records for $1?"],
+ [/確定清空 (\d{4}-\d{2})/g,"Clear $1"],
+ [/([\d-]+) 至 ([\d-]+)：最後一日揀 AM／PM／全日，再撳「確定」。/g,"$1 to $2: choose AM/PM/full day for the last day, then tap Confirm."],
+ [/已登入：(.+)，資料會自動同步。/g,"Logged in: $1; data syncs automatically."],
+ [/儲存失敗：/g,"Save failed: "],[/載入失敗：/g,"Load failed: "],
+ [/登入失敗：/g,"Log-in failed: "],[/註冊失敗：/g,"Sign-up failed: "],
+ [/累計\s*([\d.]+)/g,"Total $1"],
+ [/(\d+)\s*分鐘前保存/g,"Saved $1 min ago"],
+ [/死鐘＋生鐘累計\s*([\d.]+)\s*小時，已超過 59\.5 小時/g,"Dead + live total $1 hrs, exceeds 59.5 hrs"],
+ [/不足12小時 \(([\d.]+)h\)/g,"Under 12 hrs ($1h)"],
+ [/不足12小時/g,"Less than 24 hrs since last claim end, not claimable"],
+ [/當月 OT ([\d.]+)，扣生鐘 ([\d.]+)；放取 ([\d.]+) 先扣死鐘/g,"OT $1, from live $2; taken $3 uses dead clock first"],
+ [/TO 自訂：扣減累計工時 ([\d.]+) 小時（先扣死鐘，後扣生鐘）/g,"TO custom: deducts $1 hrs (dead clock first, then live)"],
+ [/超時金（([\d.]+) 小時）/g,"OT pay ($1 hrs)"],
+  [/÷175/g,"÷175"],
+ [/🍱 (\d+) 次/g,"🍱 $1 claims"],
+ [/全 (\d+) · 半 (\d+) · 工作 (\d+) 日/g,"Full $1 · Half $2 · Worked $3 days"], [/全額 (\d+) · 半額 (\d+) · 工作 (\d+) 日/g,"Full $1 · Half $2 · Worked $3 days"],
+ [/第一日 ([\d-]+)：揀 AM／PM／全日，撳「確定」只放當日；或點選另一日橫跨放長假。/g,"First day $1: choose AM/PM/full day; tap Confirm for this day only, or tap another day for a longer break."],
+ [/最後一日 ([\d-]+)：揀 AM／PM／全日/g,"Last day $1: choose AM/PM/full day"]
+];
+const WEEKDAYS={"日":"Sun","一":"Mon","二":"Tue","三":"Wed","四":"Thu","五":"Fri","六":"Sat"};
+const I18N_SORTED=Object.entries(I18N).sort((a,b)=>b[0].length-a[0].length);
+function translateText(t){
+  if(lang!=="en") return t;
+  const trimmed=t.trim();
+  if(WEEKDAYS[trimmed]) return t.replace(trimmed,WEEKDAYS[trimmed]);
+  let out=t;
+  for(const [re,rep] of I18N_PATTERNS) out=out.replace(re,rep);
+  for(const [zh,en] of I18N_SORTED) out=out.split(zh).join(en);
+  out=out.replace(/（/g," (").replace(/）/g,")").replace(/：/g,": ").replace(/，/g,", ").replace(/。/g,".").replace(/；/g,"; ").replace(/[「」]/g,'"');
+  return out;
+}
+function applyLang(){
+  document.getElementById("langBtn").textContent = lang==="en" ? "中文" : "EN";
+  document.documentElement.lang = lang==="en" ? "en" : "zh-HK";
+  if(lang!=="en") return;
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n=>{ const v=translateText(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; });
+  document.querySelectorAll("[placeholder]").forEach(el=>el.placeholder=translateText(el.placeholder));
+  document.querySelectorAll("[title]").forEach(el=>el.title=translateText(el.title));
+  document.querySelectorAll("[aria-label]").forEach(el=>el.setAttribute("aria-label",translateText(el.getAttribute("aria-label"))));
+  document.title = "🍱 Calculator";
+  document.getElementById("langBtn").title = "Language";
+}
+function toggleLang(){
+  lang = lang==="en" ? "zh" : "en";
+  lsSet("lsa_lang",lang);
+  location.reload();
+}
+// 每次畫面更新後自動翻譯
+const langObserver=new MutationObserver(()=>{ if(lang!=="en") return; langObserver.disconnect(); try{ applyLang(); } finally { langObserver.observe(document.body,{childList:true,subtree:true}); } });
+langObserver.observe(document.body,{childList:true,subtree:true});
+applyLang();
+</script>
+<script>if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }</script>
+<script>
+if(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone){
+  const b=document.querySelector("[onclick*=GitHub], [onclick*=github]");
+  if(b) b.title = translateText("主畫面 app 建議用電郵登入");
+}
+</script>
+
+<div id="mobileBar">
+  <div id="mobileStats"><span id="msPay">💰 $0</span><span id="msDay" style="color:#16a34a;font-weight:700"></span><span id="msBreak"></span><span id="msLive">生鐘 0</span></div>
+  <div id="mobileNav">
+    <button onclick="stepDay(-1)">‹ 昨日</button>
+    <button id="mobileToday" onclick="goToday()">今日</button>
+    <button onclick="stepDay(1)">明日 ›</button>
+    <button id="mobileEditBtn" onclick="toggleQuickEdit()" aria-label="編輯"><span class="chev"></span></button>
+  </div>
+  <div id="quickEdit" hidden>
+    <div class="qe-title" id="qeTitle"></div>
+    <div class="qe-row">
+      <button onclick="quickSet('in','730')">07:30 上班</button>
+      <button onclick="quickSet('in','830')">08:30 上班</button>
+    </div>
+    <div class="qe-row">
+      <button onclick="quickSet('out','1806')">18:06 下班</button>
+      <button onclick="quickSet('out','2106')">21:06 下班</button>
+    </div>
+    <div class="qe-row">
+      <button onclick="quickLeave('TO')">TO 放假</button>
+      <button onclick="quickLeave('VL')">VL 年假</button>
+      <button onclick="quickLeave('work')">上班日</button>
+    </div>
+  </div>
+</div>
+<script>
+function stepDay(n){
+  const d=new Date(selectedDate+"T12:00:00"); d.setDate(d.getDate()+n);
+  const ds=d.toLocaleDateString("en-CA");
+  const ym=ds.slice(0,7);
+  if(ym!==document.getElementById("month").value){ document.getElementById("month").value=ym; buildMonth(); }
+  selectDay(ds,false); updateMobileBar();
+}
+function goToday(){
+  const t=new Date().toLocaleDateString("en-CA");
+  const ym=t.slice(0,7);
+  if(ym!==document.getElementById("month").value){ document.getElementById("month").value=ym; buildMonth(); }
+  selectDay(t); updateMobileBar();
+}
+function toggleQuickEdit(){
+  const q=document.getElementById("quickEdit"); q.hidden=!q.hidden;
+  document.getElementById("mobileEditBtn").classList.toggle("open",!q.hidden);
+  updateMobileBar();
+}
+function quickSet(field,v){
+  const r=rows.find(x=>x.date===selectedDate); if(!r) return;
+  r[field]=v; if(r.type!=="work"){r.type="work";r.part="";}
+  r.u=Date.now(); render(); updateMobileBar();
+}
+function quickLeave(type){
+  const r=rows.find(x=>x.date===selectedDate); if(!r) return;
+  r.type=type; r.part=""; r.u=Date.now(); render(); updateMobileBar();
+}
+function updateMobileBar(){
+  try{
+    const res=compute();
+    const full=res.filter(o=>o.lsa&&o.pct==="100%").length;
+    const half=res.filter(o=>o.lsa&&o.pct!=="100%").length;
+    const meal=full*CFG.mealFull+half*CFG.mealHalf;
+    const live=window._liveRemain||0;
+    const otPay=Math.max(0,Math.floor(live*totalSalary/CFG.otDivisor)); const pay=otPay+meal+(totalSalary||0);
+    document.getElementById("msPay").textContent="💰 $"+pay.toLocaleString();
+    const day=res.find(o=>o.r.date===selectedDate); const dayAmt=day?Math.round(day.otH*totalSalary/CFG.otDivisor+(day.lsa?(day.count<=10?CFG.mealFull:CFG.mealHalf):0)):0;
+    document.getElementById("msDay").textContent=dayAmt?" +$"+dayAmt.toLocaleString():"";
+    const br=document.getElementById("msBreak");
+    if(br) br.textContent="超時 $"+otPay.toLocaleString()+" + 🍱 $"+meal.toLocaleString()+" + 月薪 $"+(totalSalary||0).toLocaleString();
+    
+    document.getElementById("msLive").textContent=translateText("生鐘")+" "+(Math.round(live*100)/100);
+    document.getElementById("mobileToday").textContent=selectedDate.slice(5);
+    document.getElementById("qeTitle").textContent=selectedDate;
+  }catch(e){}
+}
+new MutationObserver(()=>updateMobileBar()).observe(document.getElementById("summary")||document.body,{childList:true,subtree:true});
+setInterval(updateMobileBar,3000); updateMobileBar();
+</script>
+
+<dialog id="setupDialog">
+  <h3>首次設定</h3>
+  <p>填寫基本月薪同死鐘，先可以準確計超時津薪同累計工時。</p>
+  <label>基本月薪<input type="number" id="setupSalary" min="0" step="1" placeholder="例如 30000"></label>
+  <label>死鐘（小時）<input type="number" id="setupDead" min="0" step="0.01" placeholder="例如 10"></label>
+  <button class="primary" onclick="saveSetup()">確定</button>
+</dialog>
+<script>
+function maybeShowSetup(){
+  try{
+    if(lsGet("lsa_setup_done","")) return;
+    if((typeof totalSalary!=="undefined" && totalSalary>0) || parseFloat(lsGet("lsa_salary","0"))>0){ lsSet("lsa_setup_done","1"); return; }
+    if(!lsGet("lsa_tutorial_seen","")) return;
+    const d=document.getElementById("setupDialog");
+    if(d && !d.dataset.cancelBound){ d.dataset.cancelBound="1"; d.addEventListener("cancel",e=>e.preventDefault()); }
+    if(d && !d.open) d.showModal();
+  }catch(e){}
+}
+function saveSetup(){
+  const sal=parseFloat(document.getElementById("setupSalary").value)||0;
+  const dead=parseFloat(document.getElementById("setupDead").value)||0;
+  if(sal<=0){ alert(translateText("請填寫基本月薪")); return; }
+  onSalaryChange(sal);
+  const di=document.getElementById("deadHours");
+  if(di){ di.value=dead; di.dispatchEvent(new Event("change")); }
+  lsSet("lsa_setup_done","1");
+  document.getElementById("setupDialog").close();
+  render();
+}
+setTimeout(maybeShowSetup,800);
+setInterval(maybeShowSetup,3000);
+</script>
+
+<script>
+let setupUnlocked=false;
+function lockSetupInputs(){
+  try{
+    if(setupUnlocked) return;
+    if(!lsGet("lsa_setup_done","")) return;
+    if(!document.getElementById("unlockBtn")){
+      const b=document.createElement("button"); b.id="unlockBtn"; b.textContent=(typeof lang!=="undefined"&&lang==="en")?"✎ Edit":"✎ 修改";
+      b.style.cssText="padding:6px 12px;font-size:13px;border-radius:999px";
+      b.onclick=()=>{ setupUnlocked=true; ["deadHours","totalSalary"].forEach(id=>{const el=document.getElementById(id); if(el){el.readOnly=false; el.style.background=""; el.style.color=""; if(!el.dataset.relockBound){el.dataset.relockBound="1"; el.addEventListener("blur",e=>{ const other=document.getElementById(id==="deadHours"?"totalSalary":"deadHours"); if(e.relatedTarget!==other){ setupUnlocked=false; lockSetupInputs(); } });}}}); b.remove(); const sal=document.getElementById("totalSalary"); if(sal) sal.focus(); };
+      const sal=document.getElementById("totalSalary");
+      if(sal&&sal.parentNode) sal.parentNode.appendChild(b);
+    }
+    ["deadHours","totalSalary"].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){ el.readOnly=true; el.style.background="var(--bg)"; el.style.color="var(--muted)"; el.title="首次設定已填寫"; }
+    });
+  }catch(e){}
+}
+setInterval(lockSetupInputs,2000); lockSetupInputs();
+</script>
+
+<dialog id="importDialog">
+  <h3>匯入 CSV</h3>
+  <p>格式同匯出相同，可下載範例改完再匯入。</p><pre id="csvSample" hidden>日期,星期,上班,下班,班次開始,班次結束,有效起計,有效時數,LSA,累計,比例,狀態,OT,放取工時,類型,時段
+2026-12-01,Tue,730,2106,12-01 07:30,12-01 21:06,12-01 07:30,13.6,1,1,100%,可申領 🍱,4,,work,
+2026-12-02,Wed,730,2106,12-02 07:30,12-02 21:06,12-02 07:30,13.6,1,2,100%,可申領 🍱,4,,work,</pre>
+  <p>匯入時會問搬到邊個月，日子按日期對應。</p>
+  <button class="primary" onclick="document.getElementById('importDialog').close();document.getElementById('csvFile').click()">揀 CSV 檔</button>
+  <button onclick="downloadCsvSample()">⬇️ 範例</button>
+  <button onclick="document.getElementById('importDialog').close()">取消</button>
+</dialog>
+<script>
+function openImportDialog(){ document.getElementById("importDialog").showModal(); }
+function downloadCsvSample(){
+  const text="\uFEFF"+document.getElementById("csvSample").textContent;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));
+  a.download="LSA_sample.csv"; a.click();
+  URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>
