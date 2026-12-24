@@ -516,7 +516,7 @@ body.vl-mode #bigDate,body.vl-mode #calendar,body.vl-mode .days{display:none!imp
   <div class="card tab-panel" id="panel-ot">
     <div>
     <div class="dead-row">
-      <label>死鐘<input type="number" id="deadHours" min="0" step="0.5" value="0" onchange="onDeadChange(this.value)"></label>
+      <label>死鐘<input type="number" id="deadHours" min="0" step="0.01" value="0" onchange="onDeadChange(this.value)" oninput="showDeadHM(this.value)"><small id="deadHM"></small></label>
       <label>基本月薪<input type="number" id="totalSalary" min="0" step="1" value="0" onchange="onSalaryChange(this.value)"></label>
       <label>保留生鐘<input type="number" id="retainHours" min="0" step="0.5" value="0" onchange="onRetainChange(this.value)"></label>
     </div>
@@ -831,7 +831,8 @@ const supabaseClient = (SUPABASE_URL.includes("YOUR_") || SUPABASE_ANON_KEY.incl
   ? null
   : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let currentUser = null;
-function onDeadChange(v){
+function showDeadHM(v){const x=parseFloat(v)||0;const h=Math.floor(x);const m=Math.round((x-h)*60);document.getElementById("deadHM").textContent=h+"小時"+m+"分";}
+function onDeadChange(v){showDeadHM(v);
   deadHours = Math.max(0, parseFloat(v) || 0);
   deadU = Date.now();
   settingsDirty = true;
