@@ -757,7 +757,7 @@ function cleanRow(x){
   return {in:d(x.in),out:d(x.out),take:n(x.take),
     type:["work","TO","MT","VL","CC"].includes(x.type)?x.type:"work",
     part:["","AM","PM","custom"].includes(x.part||"")?(x.part||""):"",
-    deductFrom:["dead","live","both"].includes(x.deductFrom)?x.deductFrom:"both",
+    deductFrom:["dead","live","live-first","both"].includes(x.deductFrom)?x.deductFrom:"both",
     overseas:x.overseas?1:0,
     u:(isFinite(x.u)&&x.u>0)?Math.floor(x.u):0};
 }
@@ -1036,13 +1036,20 @@ function dayTakeHours(r){
   }
   return take;
 }
-function deductBalance(dead,live,take,mode){
+function deductBalance(dead,live,take,mode,isTOFull){
   mode=mode||"both"; let fromDead=0,fromLive=0;
-  if(mode==="dead"){ fromDead=Math.min(dead,take); }
-  else if(mode==="live"){ fromLive=Math.min(live,take); }
-  else { fromDead=Math.min(dead,take); fromLive=Math.min(live,take-fromDead); }
-  return {dead:dead-fromDead,live:live-fromLive,fromDead,fromLive,short:Math.max(0,take-fromDead-fromLive)};
+  const d=Math.max(0,dead), l=Math.max(0,live);
+  if(isTOFull && (mode==="dead"||mode==="both")){ // 揀扣固定／合併：固定優先，不足自動補扣生鐘
+    fromDead=Math.min(d,take); fromLive=Math.min(l,take-fromDead);
+  } else if(isTOFull && mode==="live-first"){ // 揀扣生鐘不足、用戶已確認用固定補扣：先生鐘後固定
+    fromLive=Math.min(l,take); fromDead=Math.min(d,take-fromLive);
+  } else if(mode==="dead"){ fromDead=Math.min(d,take); }
+  else if(mode==="live"||mode==="live-first"){ fromLive=Math.min(l,take); }
+  else { fromDead=Math.min(d,take); fromLive=Math.min(l,take-fromDead); }
+  const r2=v=>Math.round(v*100)/100;
+  return {dead:r2(dead-fromDead),live:r2(live-fromLive),fromDead:r2(fromDead),fromLive:r2(fromLive),short:r2(Math.max(0,take-fromDead-fromLive))};
 }
+function isTOFullRow(r){ return !!(r && r.type==="TO" && !r.part); }
 function parseHM(v){ // "2"->120, "2:30"->150, "2.5"->150
   v=String(v||"").trim(); if(!v) return null;
   if(v.includes(":")){ const[a,b]=v.split(":"); const h=parseInt(a,10),m=b===""?0:parseInt(b,10); if(!isFinite(h)||!isFinite(m)||h<0||m<0||m>59) return null; return h*60+m; }
@@ -1103,7 +1110,7 @@ function openingDeadFor(ym){
     let liveRemain = 0;
     res.forEach(o=>{
       liveRemain += o.otH;
-      const dd = deductBalance(dead,liveRemain,dayTakeHours(o.r),o.r.deductFrom); dead=dd.dead; liveRemain=dd.live;
+      const dd = deductBalance(dead,liveRemain,dayTakeHours(o.r),o.r.deductFrom,isTOFullRow(o.r)); dead=dd.dead; liveRemain=dd.live;
     });
     const retain = Math.min(Math.max(0, parseFloat(meta.retain)||0), Math.max(0, liveRemain));
     dead += retain;
@@ -1854,7 +1861,7 @@ function render(save=true){
     liveRemain += o.otH; monthOT += o.otH;
     let take = dayTakeHours(o.r);
     monthTake += take;
-    const dd = deductBalance(deadRemain,liveRemain,take,o.r.deductFrom); deadRemain=dd.dead; liveRemain=dd.live; monthFromLive += dd.fromLive; o.deductShort=dd.short;
+    const dd = deductBalance(deadRemain,liveRemain,take,o.r.deductFrom,isTOFullRow(o.r)); deadRemain=dd.dead; liveRemain=dd.live; monthFromLive += dd.fromLive; o.deductShort=dd.short;
     o.takeTotal = Math.round(dayTakeHours(o.r)*100)/100;
     o.deadRemain = Math.round(deadRemain*100)/100;
     o.liveRemain = Math.round(liveRemain*100)/100;
@@ -2014,7 +2021,7 @@ function render(save=true){
 }
 
 function toStatusText(r){
-  const src=r.deductFrom==="dead"?"只扣固定超時時數":r.deductFrom==="live"?"只扣當月超時時數":"合併扣減（固定優先，不足再扣當月）";
+  const src=r.deductFrom==="dead"?"扣固定超時時數，不足自動補扣生鐘":r.deductFrom==="live-first"?"先扣生鐘，不足扣固定（已確認補扣）":r.deductFrom==="live"?"只扣當月超時時數（生鐘）":"合併扣減（固定優先，不足再扣生鐘）";
   if(r.part==="AM" || r.part==="PM") return "TO "+r.part+"：扣減 "+fmtDur(dayTakeHours(r))+"（"+src+"）"+((r.in||r.out)?"；同日上班時間保留顯示":"");
   if(r.part==="custom") return "TO（舊自訂資料）：扣減 "+fmtDur(dayTakeHours(r))+"（"+src+"）";
   return "TO 全日：扣減 9小時36分（"+src+"，以半小時單位分配）"+((r.in||r.out)?"；同日上班＋TO，時間欄保留":"");
@@ -2035,7 +2042,25 @@ function confirmTOPart(date){
 let _toFullDate=null;
 function openTOFull(date){ _toFullDate=date; document.getElementById("toFullOverlay").style.display="flex"; }
 function closeTOFull(){ document.getElementById("toFullOverlay").style.display="none"; }
-function confirmTOFull(mode){ const r=rows.find(x=>x.date===_toFullDate); if(!r)return; r.type="TO"; r.part=""; r.take=""; r.deductFrom=mode; r.u=Date.now(); closeTOFull(); render(); }
+function balancesBeforeDate(date){
+  // 計到該日之前嘅固定／生鐘餘額（唔計該日本身，TO全日當日唔賺OT）
+  let dead=openingDeadFor(activeMonth || document.getElementById("month").value), live=0;
+  const res=compute(rows,true);
+  for(const o of res){ if(o.r.date>=date) break; live+=o.otH;
+    const dd=deductBalance(dead,live,dayTakeHours(o.r),o.r.deductFrom,isTOFullRow(o.r)); dead=dd.dead; live=dd.live; }
+  return {dead:Math.round(dead*100)/100, live:Math.round(live*100)/100};
+}
+function confirmTOFull(mode){ const r=rows.find(x=>x.date===_toFullDate); if(!r)return;
+  if(mode==="live"){
+    const b=balancesBeforeDate(r.date);
+    if(b.live<9.6){
+      const short=Math.round((9.6-b.live)*100)/100;
+      const ok=confirm("當月活期餘額（生鐘）只有 "+b.live+" 小時，不足扣 TO 全日 9小時36分。\n是否同意先扣完生鐘，再用固定超時時數補扣不足的 "+short+" 小時？\n（取消＝唔提交，可改揀其他扣減方式）");
+      if(!ok) return; // 取消唔提交，彈窗保留俾用戶改揀
+      mode="live-first";
+    }
+  }
+  r.type="TO"; r.part=""; r.take=""; r.deductFrom=mode; r.u=Date.now(); closeTOFull(); render(); }
 // 育兒假
 function childDob(){ return localStorage.getItem("lsa_child_dob")||""; }
 function childcarePeriod(dob,dateStr){
@@ -2390,7 +2415,7 @@ function showClaimInfo(date){
 </div>
 <div id="toFullOverlay" style="position:fixed;inset:0;z-index:101;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:18px">
   <div class="tutorial-card"><h2>TO 全日扣減 9小時36分</h2>
-  <div class="sub">揀扣減來源（合併：固定優先，不足再扣當月；以半小時單位分配）</div>
+  <div class="sub">揀扣減來源：扣固定不足會自動補扣生鐘；扣生鐘不足會先問你是否用固定補扣；合併為固定優先（以半小時單位分配，9.6準確分配）</div>
   <div style="display:grid;gap:10px;margin-top:14px">
     <button onclick="confirmTOFull('dead')">扣減固定超時時數</button>
     <button onclick="confirmTOFull('live')">扣減當月超時時數</button>
