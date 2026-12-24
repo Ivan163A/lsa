@@ -2691,7 +2691,7 @@ function lockSetupInputs(){
     });
   }catch(e){}
 }
-setInterval(lockSetupInputs,2000); lockSetupInputs();
+setInterval(lockSetupInputs,2000); lockSetupInputs(); try{showDeadHM(deadHours)}catch(e){} setInterval(()=>{try{showDeadHM(document.getElementById("deadHours").value)}catch(e){}},2000);
 </script>
 
 <dialog id="importDialog">
