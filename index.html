@@ -451,6 +451,21 @@ body.vl-mode #bigDate,body.vl-mode #calendar,body.vl-mode .days{display:none!imp
 .swipe-stage{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
 .swipe-ghost{position:absolute!important;margin:0!important;box-sizing:border-box;pointer-events:none}
 .wrap.swiping .tab-panel.active{animation:none}
+
+/* declutter */
+#bigDate{padding:8px 8px 8px!important;margin:6px 0!important}
+.bd-day{font-size:64px!important;line-height:1!important}
+.yiji-col{font-size:8px!important;line-height:1.25!important;max-height:120px;overflow:hidden}
+.yiji-col b{font-size:10px!important;margin-bottom:2px!important}
+.day-head{flex-wrap:nowrap!important}
+.day-head .date{font-size:15px}
+details.fold{margin-top:8px}details.fold>summary{cursor:pointer;font-size:13px;color:var(--muted);padding:6px 0}
+.ot-big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.ot-big .stat{text-align:center}.ot-big .stat b{font-size:22px;display:block}
+#msBreak{display:none;width:100%}
+#mobileBar.show-break #msBreak{display:block}
+#mobileStats{flex-wrap:wrap}
+.status{font-size:13px}
 </style>
 </head>
 <body>
@@ -469,11 +484,10 @@ body.vl-mode #bigDate,body.vl-mode #calendar,body.vl-mode .days{display:none!imp
   </header>
 
   <div class="tabbar">
-    <button data-tab="auth" onclick="showTab('auth')">帳戶</button>
-    <button data-tab="tools" onclick="showTab('tools')">月份工具</button>
-    <button data-tab="stats" class="active" onclick="showTab('stats')">🍱 統計</button>
+    <button data-tab="stats" onclick="showTab('stats')">統計</button>
     <button data-tab="ot" onclick="showTab('ot')">超時</button>
-    <button data-tab="vl" onclick="showTab('vl');renderVL()">🌴 年假</button>
+    <button data-tab="vl" onclick="showTab('vl');renderVL()">年假</button>
+    <button data-tab="settings" onclick="showTab('settings')" title="帳戶／月份工具" aria-label="設定">⚙️</button>
   </div>
   <div class="tab-wrap">
   <div class="card tab-panel" id="panel-auth">
@@ -511,38 +525,38 @@ body.vl-mode #bigDate,body.vl-mode #calendar,body.vl-mode .days{display:none!imp
     </div>
   </div>
 
-  <div class="card tab-panel active" id="panel-stats"><div class="summary" id="summary"></div></div>
+  <div class="card tab-panel" id="panel-stats"><div class="summary" id="summary"></div></div>
 
   <div class="card tab-panel" id="panel-ot">
     <div>
+    <div class="summary ot-big" id="otSummary"></div>
+    <details class="fold"><summary>設定 ▾</summary>
     <div class="dead-row">
       <label>死鐘<input type="number" id="deadHours" min="0" step="0.01" value="0" onchange="onDeadChange(this.value)" oninput="showDeadHM(this.value)"><small id="deadHM"></small></label>
       <label>基本月薪<input type="number" id="totalSalary" min="0" step="1" value="0" onchange="onSalaryChange(this.value)"></label>
       <label>保留生鐘<input type="number" id="retainHours" min="0" step="0.5" value="0" onchange="onRetainChange(this.value)"></label>
     </div>
 
-    <div class="summary" id="otSummary" style="margin-top:14px"></div>
+    </details>
     </div>
   </div>
 <div class="card tab-panel" id="panel-vl"><div>
 <div>今日年假餘額</div><div class="vl-balance"><span id="vlBalance">0.00</span> 天</div>
 <div id="vlInfo" class="alert-warning"></div>
-<button onclick="document.getElementById('vlSettings').hidden=!document.getElementById('vlSettings').hidden" style="float:right">⚙️</button><div id="vlSettings" hidden><div class="dead-row">
+<details class="fold"><summary>起始設定 ▾</summary><div id="vlSettings"><div class="dead-row">
 <label>起始日期<input type="date" id="vlStart"></label>
 <label>起始天數<input type="number" id="vlBase" step="0.5" value="0"></label>
 <label>每年天數<input type="number" id="vlYearly" step="0.5" value="22"></label>
 <label>積存上限<input type="number" id="vlCap" step="0.5" value="66"></label>
 </div>
-<button class="primary" onclick="saveVL()" style="margin-top:10px">儲存年假設定</button></div>
-<div id="overseasBox" style="margin-top:14px;border-top:1px solid #ddd;padding-top:12px">
-<div style="font-weight:700">✈️ 海外課程（不累積年假）</div>
-<div style="font-size:13px;opacity:.8;margin:4px 0">設定期間，該段日子不累積年假。</div>
+<button class="primary" onclick="saveVL()" style="margin-top:10px">儲存</button></div></details>
+<details class="fold"><summary>✈️ 海外課程 ▾</summary><div id="overseasBox">
 <div style="display:flex;gap:8px"><label style="flex:1">開始<input type="date" id="ovFrom" style="width:100%"></label><label style="flex:1">結束<input type="date" id="ovTo" style="width:100%"></label></div>
 <button class="primary" onclick="addOverseas()" style="margin-top:8px">加入海外課程期間</button>
 <div id="ovList" style="margin-top:8px"></div>
 <div id="ovDays" style="margin-top:6px;font-weight:600"></div>
 </div>
-<div id="vlRecords" style="margin-top:12px"></div>
+</details><div id="vlRecords" style="margin-top:12px"></div>
 </div></div>
   </div>
 
@@ -687,8 +701,8 @@ function renderVL(){
   const bal=Math.min(cap, base + Math.max(0,days-overseasDays)*yearly/365 - used);
   document.getElementById('vlBalance').textContent=bal.toFixed(2);
   const remain=Math.max(0,cap-bal); const fillDays=yearly?Math.ceil(remain/(yearly/365)):0; const fillDate=new Date(Date.now()+fillDays*86400000);
-  document.getElementById('vlInfo').innerHTML='每日增長 '+(yearly/365).toFixed(4)+' 天'+(overseasDays?' · 海外課程 '+overseasDays+' 日不累積':'')+' · 上限 '+cap+' 天 · 已用 VL '+used+' 天'+(planned?' · 已排未放 '+planned+' 天（未扣今日餘額）':'')+'<br>下一次填滿上限日期：<b>'+fillDate.toLocaleDateString('zh-HK')+'</b> · 距填滿尚餘 '+fillDays+' 天<br>如當日唔放將損失 '+(yearly/365).toFixed(4)+' 天，記得喺填滿前安排放假。';
-  document.getElementById('vlRecords').textContent='LSA 入 VL 會自動扣年假，刪 VL 自動加返。'+((window._loggedIn&&!window._prevLoaded)?' ⚠雲端月份未載入完成，已用年假可能少計。':'');
+  document.getElementById('vlInfo').innerHTML='距爆假 '+fillDays+' 天（'+fillDate.toLocaleDateString('en-CA')+'）'+(planned?' · 已排未放 '+planned+' 天':'');
+  document.getElementById('vlRecords').textContent=(window._loggedIn&&!window._prevLoaded)?'⚠雲端月份未載入完成，已用年假可能少計。':'';
 }
 function addOverseas(){ const from=document.getElementById('ovFrom').value,to=document.getElementById('ovTo').value; if(!from||!to||to<from){alert('請入正確海外課程開始同結束日期');return;} const v=vlSettings(); v.overseasPeriods=Array.isArray(v.overseasPeriods)?v.overseasPeriods:[]; v.overseasPeriods.push({from,to}); localStorage.setItem('lsa_vl',JSON.stringify(v)); renderVL(); }
 function delOverseas(i){ const v=vlSettings(); if(Array.isArray(v.overseasPeriods))v.overseasPeriods.splice(i,1); localStorage.setItem('lsa_vl',JSON.stringify(v)); renderVL(); }
@@ -698,7 +712,7 @@ function saveVL(){
 }
 
 // swipe tabs mobile
-(function(){let sx=null,sy=0,st=0,busy=false;const tabs=['auth','tools','stats','ot','vl'];
+(function(){let sx=null,sy=0,st=0,busy=false;const tabs=['stats','ot','vl','settings'];
 const wrap=()=>document.querySelector('.wrap');
 function resetW(){const w=wrap();if(!w)return;w.style.transition='transform .25s ease,opacity .25s ease';w.style.transform='none';w.style.opacity='1';setTimeout(()=>{if(!busy){w.style.transition='';w.style.transform='';w.style.opacity='';w.classList.remove('swipe-card-live');}},260);}
 function blocked(e){if(innerWidth>700||busy||document.querySelector('dialog[open]'))return true;const t=e.target;if(!t||!t.closest)return false;if(t.closest('input,textarea,select,[contenteditable],#vlOverlay,#clearMonthOverlay'))return true;const row=t.closest('.scroll-row');return !!(row&&row.scrollWidth>row.clientWidth+4);}
@@ -779,7 +793,7 @@ function showTab(name){
     return;
   }
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
-  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("active", p.id==="panel-"+name));
+  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("active", name==="settings" ? (p.id==="panel-auth"||p.id==="panel-tools") : p.id==="panel-"+name));
   document.body.classList.toggle("vl-mode", name==="vl");
 }
 function setTheme(t){
@@ -1051,7 +1065,7 @@ function deductBalance(dead,live,take,mode,isTOFull){
   } else if(mode==="dead"){ fromDead=Math.min(d,take); }
   else if(mode==="live"||mode==="live-first"){ fromLive=Math.min(l,take); }
   else { fromDead=Math.min(d,take); fromLive=Math.min(l,take-fromDead); }
-  const r2=v=>Math.round(v*100)/100;
+  const r2=v=>Math.round(v*60000)/60000; // 精準至分鐘，不四捨五入半小時
   return {dead:r2(dead-fromDead),live:r2(live-fromLive),fromDead:r2(fromDead),fromLive:r2(fromLive),short:r2(Math.max(0,take-fromDead-fromLive))};
 }
 function isTOFullRow(r){ return !!(r && r.type==="TO" && !r.part); }
@@ -1123,7 +1137,7 @@ function openingDeadFor(ym){
     const retain = Math.min(Math.max(0, parseFloat(meta.retain)||0), Math.max(0, liveRemain));
     dead += retain;
   }
-  const _od=Math.round(dead*100)/100; _openingDeadCache[ym]=_od; return _od;
+  const _od=Math.round(dead*60000)/60000; _openingDeadCache[ym]=_od; return _od;
 }
 let retainU = 0; // 保留生鐘最後修改時間，合併時用
 // 逐日合併：兩部手機改唔同日子唔會互相覆蓋；同一日以較新修改為準
@@ -1803,12 +1817,13 @@ function compute(rowsArg, seedPrev, _depth=0){
   const out = [];
 
   (rowsArg||rows).forEach(r=>{
-    const inM = ((r.type==="VL"||r.type==="CC") && r.part!=="AM" && r.part!=="PM") ? null : parseTime(r.in);
-    const outM = ((r.type==="VL"||r.type==="CC") && r.part!=="AM" && r.part!=="PM") ? null : parseTime(r.out);
+    const toFullDay = (r.type==="TO" && !r.part);
+    const inM = (toFullDay || ((r.type==="VL"||r.type==="CC") && r.part!=="AM" && r.part!=="PM")) ? null : parseTime(r.in);
+    const outM = (toFullDay || ((r.type==="VL"||r.type==="CC") && r.part!=="AM" && r.part!=="PM")) ? null : parseTime(r.out);
     const has = inM!==null && outM!==null && inM!==outM;
 
     if(!has){
-      out.push({r, startDT:null, endDT:null, effStartDT:null, effH:null, lsa:false, count:null, pct:"", status:"", workH:0, otH:0});
+      out.push({r, startDT:null, endDT:null, effStartDT:null, effH:null, lsa:false, count:null, pct:"", status:toFullDay?"TO 全日：不可申領 🍱":"", workH:0, otH:0});
       prevStartDT = null;
       prevLSA = false;
       return;
@@ -1883,9 +1898,9 @@ function render(save=true){
     const total = Math.round((deadRemain+liveRemain)*100)/100; window._liveRemain=liveRemain;
     otEl.innerHTML = `
       <div class="stat"><span>固定餘額</span><b>${Math.round(deadRemain*100)/100}</b></div>
-      <div class="stat"><span>活動餘額（當月 OT ${Math.round(monthOT*100)/100}，扣生鐘 ${Math.round(monthFromLive*100)/100}；放取 ${Math.round(monthTake*100)/100} 先扣死鐘）</span><b>${Math.round(liveRemain*100)/100}</b></div>
-      <div class="stat" style="${total>59.5?'border-color:#dc2626;background:#fef2f2':''}"><span>總餘額（上限 59.5）</span><b style="${total>59.5?'color:#dc2626':''}">${total}</b></div>
-      <div class="stat"><span>超時金（${Math.round(liveRemain*100)/100} 小時）</span><b>$${Math.floor(liveRemain*totalSalary/CFG.otDivisor).toLocaleString()}</b></div>
+      <div class="stat"><span>生鐘（當月）</span><b>${Math.round(liveRemain*100)/100}</b></div>
+      <div class="stat"><span>超時金</span><b>$${Math.floor(liveRemain*totalSalary/CFG.otDivisor).toLocaleString()}</b></div>
+      <div class="stat" style="grid-column:1/-1;${total>59.5?'border-color:#dc2626;background:#fef2f2':''}"><span>總餘額 ${total} / 59.5</span></div>
     `;
   }
   syncAuxInputs();
@@ -1924,12 +1939,12 @@ function render(save=true){
     const todayStr = new Date().toLocaleDateString("en-CA");
     div.className = "day" + (o.startDT===null ? " off" : "") + (o.overLimit ? " warn" : "") + (o.r.date===todayStr ? " today" : "");
     div.id = "todayCard";
-    const badge = o.lsa ? `<button class="pill ok" onclick="showClaimInfo('${o.r.date}')">可申領</button>` : (o.startDT ? `<button class="pill no" onclick="showClaimInfo('${o.r.date}')">不可</button>` : '');
+    const badge = o.lsa ? `<button class="pill ok" onclick="showClaimInfo('${o.r.date}')">🍱 可</button>` : (o.startDT ? `<button class="pill no" onclick="showClaimInfo('${o.r.date}')">🍱 不可</button>` : '');
     const pct = o.pct ? `<span class="pill blue">${o.pct}</span>` : '';
     div.innerHTML = `
-      <div class="day-head"><span class="date">${o.r.date}</span><span class="wd">${wdLabel(o.r.wd)}</span><div class="spacer"></div>${badge} ${pct}<button class="danger" style="padding:5px 10px;font-size:12px" onclick="clearDay('${o.r.date}')">清空當日</button></div>
+      <div class="day-head"><span class="date">${o.r.date}</span><span class="wd">${wdLabel(o.r.wd)}</span><div class="spacer"></div>${badge} ${pct}<button class="danger" style="padding:5px 10px;font-size:14px" title="清空當日" aria-label="清空當日" onclick="clearDay('${o.r.date}')">🗑️</button></div>
       <div class="type-row">
-        <button class="${(!o.r.type||o.r.type==="work"||(o.r.type==="TO"&&(o.r.in||o.r.out)))?"active":""}" onclick="setDayType('${o.r.date}','work')">上班日${o.r.type==="TO"&&(o.r.in||o.r.out)?" ＋ TO":""}</button>
+        <button class="${(!o.r.type||o.r.type==="work"||(o.r.type==="TO"&&(o.r.in||o.r.out)))?"active":""}" onclick="setDayType('${o.r.date}','work')">${o.r.type==="TO"&&(o.r.in||o.r.out)?"上班＋TO":"上班日"}</button>
         <button class="${(o.r.type&&o.r.type!=="work")||leaveOpen?"active":""}" onclick="toggleLeave()">放假 ▾</button>
       </div>
       ${(leaveOpen || (o.r.type && o.r.type!=="work")) ? `
@@ -1950,20 +1965,14 @@ function render(save=true){
         <div class="scroll-row" style="margin-top:8px">
           <button class="${o.r.type==="MT"&&o.r.part==="AM"?"active":""}" onclick="setLeave('${o.r.date}','MT','AM')">✚ MT AM</button>
           <button class="${o.r.type==="MT"&&o.r.part==="PM"?"active":""}" onclick="setLeave('${o.r.date}','MT','PM')">✚ MT PM</button>
-          <button onclick="customLeave('${o.r.date}','MT')">自訂</button>
+          <input id="mtCustomH" type="number" min="0" step="0.5" placeholder="MT 自訂 h" style="width:90px"><button onclick="setMTCustom('${o.r.date}')">確定</button>
         </div>` : ""}
       </div>` : ""}
       ${o.r.type==="TO"&&(o.r.part==="AM"||o.r.part==="PM")?`
       <div class="status" style="text-align:left">
-        <b>TO ${o.r.part}</b>：入放取時數（例 2 或 2:30，只入小時當整點），或入預計${o.r.part==="AM"?"上班":"下班"}時間（例 9:30 或 9）。
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-          <input id="toTakeInput" oninput="document.getElementById('toClockInput').value='';document.getElementById('toPartHint').textContent='以放取時數為準'" inputmode="decimal" placeholder="放取時數 2:30" value="${o.r.take?Math.floor(parseFloat(o.r.take))+":"+String(Math.round((parseFloat(o.r.take)%1)*60)).padStart(2,"0"):""}" style="flex:1;min-width:110px">
-          <input id="toClockInput" oninput="document.getElementById('toTakeInput').value='';document.getElementById('toPartHint').textContent='以預計時間為準'" inputmode="decimal" placeholder="預計${o.r.part==="AM"?"上班":"下班"} 9:30" style="flex:1;min-width:110px">
-          <button onclick="confirmTOPart('${o.r.date}')">確認扣減</button>
-        </div>
-        <div id="toPartHint">兩欄只入一欄，入邊欄以邊欄為準（另一欄自動清空）</div><div>現扣：${fmtDur(dayTakeHours(o.r))}（固定優先，其後當月）</div>
+        <b>TO ${o.r.part}</b> 扣 ${fmtDur(dayTakeHours(o.r))}<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="toTakeInput" oninput="document.getElementById('toClockInput').value=''" inputmode="decimal" placeholder="時數 2:30" value="${o.r.take?Math.floor(parseFloat(o.r.take))+":"+String(Math.round((parseFloat(o.r.take)%1)*60)).padStart(2,"0"):""}" style="flex:1;min-width:100px"><span>或</span><input id="toClockInput" oninput="document.getElementById('toTakeInput').value=''" inputmode="decimal" placeholder="預計時間 09:30" style="flex:1;min-width:100px"><button onclick="confirmTOPart('${o.r.date}')">確定</button></div>
       </div>`:""}
-      ${o.r.type==="CC"?`<div class="status">${childcareStatusText(o.r.date)} <button onclick="editChildDob()">修改子女生日</button></div>`:""}
+      ${o.r.type==="CC"?`<div class="status">${childcareStatusText(o.r.date)} <button onclick="editChildDob()">改生日</button></div>`:""}
       <div class="time-block">
       <div class="tb-label">上班時間</div>
         <div class="scroll-row">
@@ -1978,14 +1987,16 @@ function render(save=true){
           <input inputmode="numeric" value="${o.r.out||""}" onchange="onEdit('${o.r.date}','out',this.value)" placeholder="自訂 2106">
         </div>
       </div>
+      <div class="status">OT +${o.otH}h｜扣 -${Math.round(dayTakeHours(o.r)*100)/100}h｜固定 ${o.deadRemain} / 生鐘 ${o.liveRemain}</div>
+      <details class="fold"><summary>明細 ▾</summary>
       <div class="ot-inputs">
         <label>當日 OT（小時）<input value="${o.otH}" disabled></label>
-        <label>放取工時（小時）<input type="number" min="0" step="0.5" inputmode="decimal" value="${o.r.take||""}" onchange="onTake('${o.r.date}',this.value)" placeholder="0"></label>
+        <label>放取工時（小時）<input type="number" min="0" step="0.5" inputmode="decimal" value="${o.r.take?Math.round(parseFloat(o.r.take)*10000)/10000:""}" onchange="onTake('${o.r.date}',this.value)" placeholder="0"></label>
       </div>
       ${o.r.type==="TO" ? `<div class="status">${toStatusText(o.r)}</div>` : ""}
-      ${o.r.type==="VL" ? `<div class="status">VL 年假${o.r.part?" "+o.r.part:""}：不扣累計${(o.r.part==="AM"||o.r.part==="PM")?"；另一半班次不賺取 OT":"；不計工時"}</div>` : ""}
-      ${o.r.type==="MT" ? `<div class="status">MT 醫療${o.r.part==="custom"?"自訂 "+fmtDur(parseFloat(o.r.take)||0):"半日"+(o.r.part?" "+o.r.part:"")}：不扣累計工時，當日不賺取超時工時</div>` : ""}
-      ${(parseFloat(o.r.take)||0)>0 && o.r.type!=="MT" ? `<div class="status">當日曾放取工時，不賺取超時工時</div>` : ""}
+      ${o.r.type==="VL" ? `<div class="status">VL${o.r.part?" "+o.r.part:""}</div>` : ""}
+      ${o.r.type==="MT" ? `<div class="status">MT ${o.r.part==="custom"?"自訂 "+fmtDur(parseFloat(o.r.take)||0):(o.r.part||"")}</div>` : ""}
+      ${(parseFloat(o.r.take)||0)>0 && o.r.type!=="MT" ? `<div class="status">放取日 OT 0</div>` : ""}
       ${o.overLimit ? `<div class="warn-banner">⚠ 死鐘＋生鐘累計 ${o.totalRemain} 小時，已超過 59.5 小時</div>` : ""}
       ${o.startDT ? `<div class="day-meta">
         <span>班次 <b>${fmtDT(o.startDT)} – ${fmtDT(o.endDT)}</b></span>
@@ -1994,7 +2005,7 @@ function render(save=true){
         <span>累計 <b>${o.count!==null?o.count:"—"}</b></span>
         <span>固定餘額 <b>${o.deadRemain}</b></span>
         <span>活動餘額 <b>${o.liveRemain}</b></span>
-      </div><div class="day-status">${o.status}</div>` : '<div class="day-status">休息日</div>'}
+      </div><div class="day-status">${o.status}</div></details>` : '<div class="day-status">休息日</div></details>'}
     `;
     tbody.appendChild(div);
   });
@@ -2034,7 +2045,7 @@ function toStatusText(r){
   const src=r.deductFrom==="dead"?"扣固定超時時數，不足自動補扣生鐘":r.deductFrom==="live-first"?"先扣生鐘，不足扣固定（已確認補扣）":r.deductFrom==="live"?"只扣當月超時時數（生鐘）":"合併扣減（固定優先，不足再扣生鐘）";
   if(r.part==="AM" || r.part==="PM") return "TO "+r.part+"：扣減 "+fmtDur(dayTakeHours(r))+"（"+src+"）"+((r.in||r.out)?"；同日上班時間保留顯示":"");
   if(r.part==="custom") return "TO（舊自訂資料）：扣減 "+fmtDur(dayTakeHours(r))+"（"+src+"）";
-  return "TO 全日：扣減 9小時36分（"+src+"，以半小時單位分配）"+((r.in||r.out)?"；同日上班＋TO，時間欄保留":"");
+  return "TO 全日：扣減 9小時36分（"+src+"，實際精準扣減，按分鐘計算）"+((r.in||r.out)?"；同日上班＋TO，時間欄保留":"");
 }
 function confirmTOPart(date){
   const r=rows.find(x=>x.date===date); if(!r)return;
@@ -2047,10 +2058,10 @@ function confirmTOPart(date){
     else { const normal=(parseTime(r.in)!==null?parseTime(r.in)+576:CFG.defaultEndMin); mins=normal-c; if(mins>0) r.out=String(Math.floor(c/60)).padStart(2,"0")+String(c%60).padStart(2,"0"); }
   }
   if(mins===null||mins<=0||mins>576){ alert("放取時數要大過0、最多9小時36分；格式例 2 或 2:30"); return; }
-  r.take=String(Math.round(mins/60*100)/100); r.deductFrom=r.deductFrom||"both"; r.u=Date.now(); render();
+  r.take=String(mins/60); r.deductFrom=r.deductFrom||"both"; r.u=Date.now(); render();
 }
 let _toFullDate=null;
-function openTOFull(date){ _toFullDate=date; document.getElementById("toFullOverlay").style.display="flex"; }
+function openTOFull(date){ _toFullDate=date; const b=balancesBeforeDate(date); const tot=b.dead+b.live; const el=document.getElementById("toFullShort"); if(el){ if(tot<9.6){ const sh=Math.round((9.6-tot)*60); el.textContent="餘額不足，欠 "+Math.floor(sh/60)+" 小時 "+(sh%60)+" 分"; } else el.textContent=""; } document.getElementById("toFullOverlay").style.display="flex"; }
 function closeTOFull(){ document.getElementById("toFullOverlay").style.display="none"; }
 function balancesBeforeDate(date){
   clearOpeningDeadCache(); // 提交判斷要用最新餘額
@@ -2064,8 +2075,7 @@ function balancesBeforeDate(date){
 function confirmTOFull(mode){ const r=rows.find(x=>x.date===_toFullDate); if(!r)return;
   { const b0=balancesBeforeDate(r.date); const tot=Math.round((b0.dead+b0.live)*100)/100;
     if(tot<9.6){ const short=Math.round((9.6-tot)*100)/100;
-      alert("⚠ 餘額不足：固定 "+b0.dead+" 小時＋當月生鐘 "+b0.live+" 小時＝"+tot+" 小時，不足 TO 全日 9小時36分，缺口 "+short+" 小時。\n已阻擋提交，請先累積足夠餘額或改用 TO AM/PM。");
-      return; } }
+      const sh=Math.round((9.6-tot)*60); const el=document.getElementById("toFullShort"); if(el)el.textContent="餘額不足，欠 "+Math.floor(sh/60)+" 小時 "+(sh%60)+" 分"; return; } }
   if(mode==="live"){
     const b=balancesBeforeDate(r.date);
     if(b.live<9.6){
@@ -2093,7 +2103,7 @@ function childcareUsage(excludeDate){
 function childcareStatusText(dateStr){
   const dob=childDob(); if(!dob) return "👶 育兒假：未設定子女出生日期";
   const p=childcarePeriod(dob,dateStr); const u=childcareUsage(null);
-  return "👶 育兒假：出生 "+dob+(window._loggedIn&&!window._prevLoaded?"（⚠雲端月份未載入完成，用量可能少計）":"")+";"+[0,1,2].map(i=>i+"–"+(i+1)+"歲 已用 "+u.used[i]+"/3（剩 "+Math.max(0,3-u.used[i])+"）").join(" · ")+"；總 "+u.total+"/9"+(p>=0&&p<3?"；本日屬 "+p+"–"+(p+1)+"歲週期":"；本日不在0–3歲週期");
+  return [0,1,2].map(i=>i+"-"+(i+1)+"歲: "+u.used[i]+"/3").join("｜")+"（共 "+u.total+"/9）"+(window._loggedIn&&!window._prevLoaded?" ⚠可能少計":"");
 }
 function editChildDob(){ const cur=childDob(); const dob=prompt("修改子女出生日期（YYYY-MM-DD）",cur); if(!dob) return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dob)||isNaN(new Date(dob))){ alert("出生日期格式唔啱"); return; }
@@ -2112,6 +2122,7 @@ function setChildcare(date){
   }
   r.type="CC"; r.part=""; r.take=""; r.in=""; r.out=""; r.u=Date.now(); leaveType=null; render();
 }
+function setMTCustom(date){ const v=parseFloat(document.getElementById("mtCustomH").value); if(!(v>0)){alert("入時數");return;} const r=rows.find(x=>x.date===date); r.type="MT"; r.part="custom"; r.take=String(v); r.u=Date.now(); render(); }
 function fmtDT(dt){
   const y=dt.getFullYear(), m=String(dt.getMonth()+1).padStart(2,"0"), d=String(dt.getDate()).padStart(2,"0");
   const h=String(dt.getHours()).padStart(2,"0"), mi=String(dt.getMinutes()).padStart(2,"0");
@@ -2435,12 +2446,11 @@ function showClaimInfo(date){
   </div>
 </div>
 <div id="toFullOverlay" style="position:fixed;inset:0;z-index:101;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:18px">
-  <div class="tutorial-card"><h2>TO 全日扣減 9小時36分</h2>
-  <div class="sub">揀扣減來源：「扣固定」同「合併」都係固定優先、不足自動補扣生鐘（合併即兩邊合併計算）；「扣生鐘」不足會先問你是否用固定補扣。總和不足9小時36分會阻擋提交並顯示缺口。（以半小時單位分配，9.6準確分配）</div>
+  <div class="tutorial-card"><h2>TO 全日 9小時36分</h2>
+  <div id="toFullShort" style="color:#dc2626;font-weight:700"></div>
   <div style="display:grid;gap:10px;margin-top:14px">
-    <button onclick="confirmTOFull('dead')">扣固定（固定優先，不足自動補扣生鐘）</button>
-    <button onclick="confirmTOFull('live')">扣減當月超時時數</button>
-    <button onclick="confirmTOFull('both')">合併扣減（固定＋生鐘合併計，固定優先）</button>
+    <button onclick="confirmTOFull('dead')">先扣固定<br><small>不足自動補生鐘</small></button>
+    <button onclick="confirmTOFull('live')">先扣生鐘<br><small>不足會詢問補扣</small></button>
     <button onclick="closeTOFull()">取消</button>
   </div></div>
 </div>
@@ -2614,7 +2624,7 @@ const I18N = {"已儲存到此裝置 ✓":"Saved on this device ✓","儲存失�
 "設定儲存失敗，10 秒後自動重試：":"Settings save failed, retrying in 10s: ",
 "VL 年假：不計工時，不扣累計":"VL: no hours counted, no deduction",
 "MT 醫療半日：不扣累計工時，當日不賺取超時工時":"MT medical half day: no deduction, no OT that day",
-"當日曾放取工時，不賺取超時工時":"Time taken today: no OT earned",
+"放取日 OT 0":"Time taken today: no OT earned",
 "重新整理":"Refresh","放開重新整理":"Release to refresh","重新整理中…":"Refreshing…",
 "資料按登入帳戶分開儲存，換裝置登入同一帳戶即可同步":"Data is stored per account; log in on another device to sync",
 "第一次用？睇完就識，唔使登入都用得。":"First time? No login needed to use it.",
@@ -2713,11 +2723,11 @@ if(window.matchMedia("(display-mode: standalone)").matches || navigator.standalo
 </script>
 
 <div id="mobileBar">
-  <div id="mobileStats"><span id="msPay">💰 $0</span><span id="msDay" style="color:#16a34a;font-weight:700"></span><span id="msBreak"></span><span id="msLive">生鐘 0</span></div>
+  <div id="mobileStats"><span id="msPay" onclick="document.getElementById('mobileBar').classList.toggle('show-break')" title="拆解">💰 $0</span><span id="msDay" style="color:#16a34a;font-weight:700"></span><span id="msBreak"></span><span id="msLive">生鐘 0</span></div>
   <div id="mobileNav">
-    <button onclick="stepDay(-1)">‹ 昨日</button>
+    <button onclick="stepDay(-1)">‹</button>
     <button id="mobileToday" onclick="goToday()">今日</button>
-    <button onclick="stepDay(1)">明日 ›</button>
+    <button onclick="stepDay(1)">›</button>
     <button id="mobileEditBtn" onclick="toggleQuickEdit()" aria-label="編輯"><span class="chev"></span></button>
   </div>
   <div id="quickEdit" hidden>
