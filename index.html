@@ -581,7 +581,7 @@ function toggleCalendar(){
   const cal=document.getElementById("calendar");
   if(!dlg){
     dlg=document.createElement("dialog"); dlg.id="calDialog";
-    dlg.innerHTML='<div class="cd-head"><b>月曆</b><button onclick="closeCalDialog()">✕</button></div><div id="cdBody"></div>';
+    dlg.innerHTML='<div class="cd-head"><b>'+((typeof lang!=="undefined"&&lang==="en")?"Calendar":"月曆")+'</b><button onclick="closeCalDialog()">✕</button></div><div id="cdBody"></div>';
     document.body.appendChild(dlg);
     dlg.addEventListener("close",()=>{
       const c=document.getElementById("calendar");
@@ -613,7 +613,7 @@ function openNativeCalendar(){
   let dlg=document.getElementById("nativeCal");
   if(!dlg){
     dlg=document.createElement("dialog"); dlg.id="nativeCal";
-    dlg.innerHTML='<div class="nc-head"><button onclick="ncMonth(-1)">‹</button><b id="ncTitle"></b><button onclick="ncMonth(1)">›</button></div><div class="nc-grid" id="ncGrid"></div><button class="nc-close" onclick="document.getElementById(\'nativeCal\').close()">關閉</button>';
+    dlg.innerHTML='<div class="nc-head"><button onclick="ncMonth(-1)">‹</button><b id="ncTitle"></b><button onclick="ncMonth(1)">›</button></div><div class="nc-grid" id="ncGrid"></div><button class="nc-close" onclick="document.getElementById(\'nativeCal\').close()">"+((typeof lang!=="undefined"&&lang==="en")?"Close":"關閉")+"</button>';
     document.body.appendChild(dlg);
   }
   window._ncYm=document.getElementById("month").value;
@@ -628,11 +628,11 @@ function ncMonth(n){
 }
 function renderNativeCal(){
   const [y,m]=window._ncYm.split("-").map(Number);
-  document.getElementById("ncTitle").textContent=y+"年"+m+"月";
+  document.getElementById("ncTitle").textContent=(typeof lang!=="undefined"&&lang==="en")?y+"-"+String(m).padStart(2,"0"):y+"年"+m+"月";
   const first=new Date(y,m-1,1).getDay();
   const days=new Date(y,m,0).getDate();
   const today=new Date().toLocaleDateString("en-CA");
-  let h=["日","一","二","三","四","五","六"].map(w=>'<div class="nc-wd">'+w+'</div>').join("");
+  let h=((typeof lang!=="undefined"&&lang==="en")?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:["日","一","二","三","四","五","六"]).map(w=>'<div class="nc-wd">'+w+'</div>').join("");
   for(let i=0;i<first;i++) h+='<div></div>';
   const claimSet=new Set();
   try{ if(window._ncYm===document.getElementById("month").value) compute().forEach(o=>{ if(o.lsa) claimSet.add(o.r.date); }); }catch(e){}
@@ -657,9 +657,9 @@ function updateBigDate(){
     const weeks=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
     document.getElementById("bdYear").textContent=d.getFullYear();
     document.getElementById("bdMonthEn").textContent=monthsEn[d.getMonth()];
-    document.getElementById("bdMonthZh").textContent=monthsZh[d.getMonth()];
+    document.getElementById("bdMonthZh").textContent=(typeof lang!=="undefined"&&lang==="en")?"":monthsZh[d.getMonth()];
     document.getElementById("bdDay").textContent=d.getDate();
-    document.getElementById("bdWeek").textContent=weeks[d.getDay()];
+    document.getElementById("bdWeek").textContent=(typeof lang!=="undefined"&&lang==="en")?["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d.getDay()]:weeks[d.getDay()];
     if(window._bdDate!==selectedDate && typeof Lunar!=="undefined"){
       try{
         const lunar=Lunar.fromDate(d);
@@ -696,15 +696,15 @@ function renderVL(){
   ovPeriods.forEach(pr=>{ if(!pr.from||!pr.to)return; let d=new Date(Math.max(new Date(pr.from+'T12:00:00'),new Date(startStr+'T12:00:00'))); const end=new Date(Math.min(new Date(pr.to+'T12:00:00'),new Date(todayStr+'T12:00:00'))); while(d<=end){ovSet.add(d.toLocaleDateString('en-CA')); d=new Date(d.getTime()+86400000);} });
   Object.values(_vlMap).forEach(r=>{ if(r.overseas&&r.date>=startStr&&r.date<=todayStr)ovSet.add(r.date); });
   const overseasDays=ovSet.size;
-  const ovList=document.getElementById('ovList'); if(ovList){ ovList.innerHTML=ovPeriods.length?ovPeriods.map((pr,i)=>'<div style="display:flex;justify-content:space-between;gap:8px;margin:4px 0"><span>'+pr.from+' 至 '+pr.to+'</span><button onclick="delOverseas('+i+')">刪除</button></div>').join(''):'<div style="opacity:.7">未設定海外課程期間</div>'; }
-  const ovDaysEl=document.getElementById('ovDays'); if(ovDaysEl)ovDaysEl.textContent='海外課程不累積：'+overseasDays+' 日';
+  const ovList=document.getElementById('ovList'); if(ovList){ ovList.innerHTML=ovPeriods.length?ovPeriods.map((pr,i)=>'<div style="display:flex;justify-content:space-between;gap:8px;margin:4px 0"><span>'+pr.from+' 至 '+pr.to+'</span><button onclick="delOverseas('+i+')">'+translateText('刪除')+'</button></div>').join(''):'<div style="opacity:.7">'+translateText('未設定海外課程期間')+'</div>'; }
+  const ovDaysEl=document.getElementById('ovDays'); if(ovDaysEl)ovDaysEl.textContent=translateText('海外課程不累積：'+overseasDays+' 日');
   const bal=Math.min(cap, base + Math.max(0,days-overseasDays)*yearly/365 - used);
   document.getElementById('vlBalance').textContent=bal.toFixed(2);
   const remain=Math.max(0,cap-bal); const fillDays=yearly?Math.ceil(remain/(yearly/365)):0; const fillDate=new Date(Date.now()+fillDays*86400000);
-  document.getElementById('vlInfo').innerHTML='距爆假 '+fillDays+' 天（'+fillDate.toLocaleDateString('en-CA')+'）'+(planned?' · 已排未放 '+planned+' 天':'');
-  document.getElementById('vlRecords').textContent=(window._loggedIn&&!window._prevLoaded)?'⚠雲端月份未載入完成，已用年假可能少計。':'';
+  document.getElementById('vlInfo').innerHTML=translateText('距爆假 '+fillDays+' 天（'+fillDate.toLocaleDateString('en-CA')+'）'+(planned?' · 已排未放 '+planned+' 天':''));
+  document.getElementById('vlRecords').textContent=(window._loggedIn&&!window._prevLoaded)?translateText('⚠雲端月份未載入完成，已用年假可能少計。'):'';
 }
-function addOverseas(){ const from=document.getElementById('ovFrom').value,to=document.getElementById('ovTo').value; if(!from||!to||to<from){alert('請入正確海外課程開始同結束日期');return;} const v=vlSettings(); v.overseasPeriods=Array.isArray(v.overseasPeriods)?v.overseasPeriods:[]; v.overseasPeriods.push({from,to}); localStorage.setItem('lsa_vl',JSON.stringify(v)); renderVL(); }
+function addOverseas(){ const from=document.getElementById('ovFrom').value,to=document.getElementById('ovTo').value; if(!from||!to||to<from){alert(translateText('請入正確海外課程開始同結束日期'));return;} const v=vlSettings(); v.overseasPeriods=Array.isArray(v.overseasPeriods)?v.overseasPeriods:[]; v.overseasPeriods.push({from,to}); localStorage.setItem('lsa_vl',JSON.stringify(v)); renderVL(); }
 function delOverseas(i){ const v=vlSettings(); if(Array.isArray(v.overseasPeriods))v.overseasPeriods.splice(i,1); localStorage.setItem('lsa_vl',JSON.stringify(v)); renderVL(); }
 function saveVL(){
   const v={start:document.getElementById('vlStart').value,base:parseFloat(document.getElementById('vlBase').value)||0,yearly:parseFloat(document.getElementById('vlYearly').value)||22,cap:parseFloat(document.getElementById('vlCap').value)||66};
@@ -781,7 +781,7 @@ function cleanRow(x){
     u:(isFinite(x.u)&&x.u>0)?Math.floor(x.u):0};
 }
 const STRINGS={zh:{workday:"上班日",leave:"放假",clearDay:"清空當日",start:"上班時間",end:"下班時間",claimable:"可申領",notClaimable:"不可",today:"今日"},
-en:{workday:"Workday",leave:"Leave",clearDay:"Clear day",start:"Start time",end:"End time",claimable:"Claimable",notClaimable:"Not claimable",today:"Today"}};
+en:{workday:"Workday",leave:"Leave",clearDay:"Clear day",start:"Start time",end:"End time",claimable:"Claimable",notClaimable:"No LSA",today:"Today"}};
 function t(k){ return (STRINGS[lang]||STRINGS.zh)[k]||k; }
 const CFG={mealFull:152,mealHalf:76,otDivisor:175,balanceLimit:59.5,standardDay:9.6,defaultStartMin:450,defaultEndMin:1026}; // 預設上班07:30、下班17:06（07:30+9h36）
 function showTab(name){
@@ -869,7 +869,7 @@ const supabaseClient = (SUPABASE_URL.includes("YOUR_") || SUPABASE_ANON_KEY.incl
   ? null
   : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let currentUser = null;
-function showDeadHM(v){const x=parseFloat(v)||0;let h=Math.floor(x);let m=Math.round((x-h)*60);if(m===60){h+=1;m=0;}document.getElementById("deadHM").textContent=h+"小時"+m+"分";}
+function showDeadHM(v){const x=parseFloat(v)||0;let h=Math.floor(x);let m=Math.round((x-h)*60);if(m===60){h+=1;m=0;}document.getElementById("deadHM").textContent=(typeof lang!=="undefined"&&lang==="en")?h+"h "+m+"m":h+"小時"+m+"分";}
 function onDeadChange(v){showDeadHM(v);
   deadHours = Math.max(0, parseFloat(v) || 0);
   deadU = Date.now();
@@ -1075,7 +1075,7 @@ function parseHM(v){ // "2"->120, "2:30"->150, "2.5"->150
   const h=parseFloat(v); return isFinite(h)&&h>=0?Math.round(h*60):null;
 }
 function parseClock(v){ const m=parseHM(v); return (m!==null&&m<1440)?m:null; }
-function fmtDur(hours){ const m=Math.round(hours*60); return Math.floor(m/60)+"小時"+(m%60?String(m%60).padStart(2,"0")+"分":""); }
+function fmtDur(hours){ const m=Math.round(hours*60); if(typeof lang!=="undefined"&&lang==="en") return Math.floor(m/60)+"h"+(m%60?String(m%60).padStart(2,"0")+"m":""); return Math.floor(m/60)+"小時"+(m%60?String(m%60).padStart(2,"0")+"分":""); }
 function monthTakeTotal(monthRows){
   // 計一個月嘅總扣減（放取+TO）同生鐘結餘（MT 不扣）
   const res = compute(monthRows);
@@ -1760,8 +1760,8 @@ function openClearMonthConfirm(){
   const ym = currentYm();
   clearMonthYm = ym;
   clearMonthOpener = document.activeElement;
-  document.getElementById("clearMonthTitle").textContent = "確定要清空 " + ym + " 成個月嘅紀錄？";
-  document.getElementById("clearMonthConfirm").textContent = "確定清空 " + ym;
+  document.getElementById("clearMonthTitle").textContent = translateText("確定要清空 " + ym + " 成個月嘅紀錄？");
+  document.getElementById("clearMonthConfirm").textContent = translateText("確定清空 " + ym);
   document.getElementById("clearMonthOverlay").classList.add("show");
   try{ applyLang(); }catch(e){}
   const c=document.getElementById("clearMonthCancel"); if(c) c.focus();
@@ -1899,7 +1899,7 @@ function render(save=true){
     otEl.innerHTML = `
       <div class="stat"><span>固定餘額</span><b>${Math.round(deadRemain*100)/100}</b></div>
       <div class="stat"><span>生鐘（當月）</span><b>${Math.round(liveRemain*100)/100}</b></div>
-      <div class="stat"><span>超時金</span><b>$${Math.floor(liveRemain*totalSalary/CFG.otDivisor).toLocaleString()}</b></div>
+      <div class="stat"><span>超時金 $</span><b>$${Math.floor(liveRemain*totalSalary/CFG.otDivisor).toLocaleString()}</b></div>
       <div class="stat" style="grid-column:1/-1;${total>59.5?'border-color:#dc2626;background:#fef2f2':''}"><span>總餘額 ${total} / 59.5</span></div>
     `;
   }
@@ -1915,7 +1915,7 @@ function render(save=true){
   if(cal && res.length){
     const first = new Date(res[0].r.date + "T00:00:00");
     const lead = (first.getDay()+6)%7; // Mon=0
-    let html = ["一","二","三","四","五","六","日"].map(d=>`<div class="cal-head">${d}</div>`).join("");
+    let html = ((typeof lang!=="undefined"&&lang==="en")?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]:["一","二","三","四","五","六","日"]).map(d=>`<div class="cal-head">${d}</div>`).join("");
     for(let i=0;i<lead;i++) html += "<div></div>";
     const todayStr2 = new Date().toLocaleDateString("en-CA");
     res.forEach(o=>{
@@ -2053,15 +2053,15 @@ function confirmTOPart(date){
   const clockV=document.getElementById("toClockInput").value.trim();
   let mins=null;
   if(takeV) mins=parseHM(takeV);
-  else if(clockV){ const c=parseClock(clockV); if(c===null){alert("時間格式唔啱，例 9 或 9:30");return;}
+  else if(clockV){ const c=parseClock(clockV); if(c===null){alert(translateText("時間格式唔啱，例 9 或 9:30"));return;}
     if(r.part==="AM"){ const normal=(parseTime(r.out)!==null?parseTime(r.out)-576:CFG.defaultStartMin); mins=c-normal; if(mins>0) r.in=String(Math.floor(c/60)).padStart(2,"0")+String(c%60).padStart(2,"0"); }
     else { const normal=(parseTime(r.in)!==null?parseTime(r.in)+576:CFG.defaultEndMin); mins=normal-c; if(mins>0) r.out=String(Math.floor(c/60)).padStart(2,"0")+String(c%60).padStart(2,"0"); }
   }
-  if(mins===null||mins<=0||mins>576){ alert("放取時數要大過0、最多9小時36分；格式例 2 或 2:30"); return; }
+  if(mins===null||mins<=0||mins>576){ alert(translateText("放取時數要大過0、最多9小時36分；格式例 2 或 2:30")); return; }
   r.take=String(mins/60); r.deductFrom=r.deductFrom||"both"; r.u=Date.now(); render();
 }
 let _toFullDate=null;
-function openTOFull(date){ _toFullDate=date; const b=balancesBeforeDate(date); const tot=b.dead+b.live; const el=document.getElementById("toFullShort"); if(el){ if(tot<9.6){ const sh=Math.round((9.6-tot)*60); el.textContent="餘額不足，欠 "+Math.floor(sh/60)+" 小時 "+(sh%60)+" 分"; } else el.textContent=""; } document.getElementById("toFullOverlay").style.display="flex"; }
+function openTOFull(date){ _toFullDate=date; const b=balancesBeforeDate(date); const tot=b.dead+b.live; const el=document.getElementById("toFullShort"); if(el){ if(tot<9.6){ const sh=Math.round((9.6-tot)*60); el.textContent=translateText("餘額不足，欠 "+Math.floor(sh/60)+" 小時 "+(sh%60)+" 分"); } else el.textContent=""; } document.getElementById("toFullOverlay").style.display="flex"; }
 function closeTOFull(){ document.getElementById("toFullOverlay").style.display="none"; }
 function balancesBeforeDate(date){
   clearOpeningDeadCache(); // 提交判斷要用最新餘額
@@ -2075,12 +2075,12 @@ function balancesBeforeDate(date){
 function confirmTOFull(mode){ const r=rows.find(x=>x.date===_toFullDate); if(!r)return;
   { const b0=balancesBeforeDate(r.date); const tot=Math.round((b0.dead+b0.live)*100)/100;
     if(tot<9.6){ const short=Math.round((9.6-tot)*100)/100;
-      const sh=Math.round((9.6-tot)*60); const el=document.getElementById("toFullShort"); if(el)el.textContent="餘額不足，欠 "+Math.floor(sh/60)+" 小時 "+(sh%60)+" 分"; return; } }
+      const sh=Math.round((9.6-tot)*60); const el=document.getElementById("toFullShort"); if(el)el.textContent=translateText("餘額不足，欠 "+Math.floor(sh/60)+" 小時 "+(sh%60)+" 分"); return; } }
   if(mode==="live"){
     const b=balancesBeforeDate(r.date);
     if(b.live<9.6){
       const short=Math.round((9.6-b.live)*100)/100;
-      const ok=confirm("當月活期餘額（生鐘）只有 "+b.live+" 小時，不足扣 TO 全日 9小時36分。\n是否同意先扣完生鐘，再用固定超時時數補扣不足的 "+short+" 小時？\n（取消＝唔提交，可改揀其他扣減方式）");
+      const ok=confirm(translateText("當月活期餘額（生鐘）只有 "+b.live+" 小時，不足扣 TO 全日 9小時36分。\n是否同意先扣完生鐘，再用固定超時時數補扣不足的 "+short+" 小時？\n（取消＝唔提交，可改揀其他扣減方式）"));
       if(!ok) return; // 取消唔提交，彈窗保留俾用戶改揀
       mode="live-first";
     }
@@ -2101,28 +2101,29 @@ function childcareUsage(excludeDate){
   rows.forEach(add); return {used,total};
 }
 function childcareStatusText(dateStr){
-  const dob=childDob(); if(!dob) return "👶 育兒假：未設定子女出生日期";
+  const dob=childDob(); if(!dob) return translateText("👶 育兒假：未設定子女出生日期");
   const p=childcarePeriod(dob,dateStr); const u=childcareUsage(null);
+  if(typeof lang!=="undefined"&&lang==="en") return [0,1,2].map(i=>i+"\u2013"+(i+1)+"y: "+u.used[i]+"/3").join(" | ")+" ("+u.total+"/9)"+(window._loggedIn&&!window._prevLoaded?" \u26a0 may undercount":"");
   return [0,1,2].map(i=>i+"-"+(i+1)+"歲: "+u.used[i]+"/3").join("｜")+"（共 "+u.total+"/9）"+(window._loggedIn&&!window._prevLoaded?" ⚠可能少計":"");
 }
-function editChildDob(){ const cur=childDob(); const dob=prompt("修改子女出生日期（YYYY-MM-DD）",cur); if(!dob) return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(dob)||isNaN(new Date(dob))){ alert("出生日期格式唔啱"); return; }
+function editChildDob(){ const cur=childDob(); const dob=prompt(translateText("修改子女出生日期（YYYY-MM-DD）"),cur); if(!dob) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dob)||isNaN(new Date(dob))){ alert(translateText("出生日期格式唔啱")); return; }
   localStorage.setItem("lsa_child_dob",dob); render(false); }
 function setChildcare(date){
   let dob=childDob();
-  if(!dob){ dob=prompt("首次育兒假：輸入子女出生日期（YYYY-MM-DD）",""); if(!dob) return;
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(dob)||isNaN(new Date(dob))){ alert("出生日期格式唔啱"); return; }
+  if(!dob){ dob=prompt(translateText("首次育兒假：輸入子女出生日期（YYYY-MM-DD）"),""); if(!dob) return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dob)||isNaN(new Date(dob))){ alert(translateText("出生日期格式唔啱")); return; }
     localStorage.setItem("lsa_child_dob",dob); }
   const r=rows.find(x=>x.date===date); if(!r)return;
   if(r.type!=="CC"){
     const p=childcarePeriod(dob,date); const u=childcareUsage(date);
-    if(p<0||p>=3){ alert("育兒假只限子女0至3歲期間，本日不在週期內，已阻擋。\n"+childcareStatusText(date)); return; }
-    if(u.used[p]>=3){ alert("本週期（"+p+"–"+(p+1)+"歲）已用滿3天，不可跨週期累積，已阻擋。\n"+childcareStatusText(date)); return; }
-    if(u.total>=9){ alert("育兒假總上限9天已用滿，已阻擋。"); return; }
+    if(p<0||p>=3){ alert(translateText("育兒假只限子女0至3歲期間，本日不在週期內，已阻擋。")+"\n"+childcareStatusText(date)); return; }
+    if(u.used[p]>=3){ alert(translateText("本週期（"+p+"–"+(p+1)+"歲）已用滿3天，不可跨週期累積，已阻擋。")+"\n"+childcareStatusText(date)); return; }
+    if(u.total>=9){ alert(translateText("育兒假總上限9天已用滿，已阻擋。")); return; }
   }
   r.type="CC"; r.part=""; r.take=""; r.in=""; r.out=""; r.u=Date.now(); leaveType=null; render();
 }
-function setMTCustom(date){ const v=parseFloat(document.getElementById("mtCustomH").value); if(!(v>0)){alert("入時數");return;} const r=rows.find(x=>x.date===date); r.type="MT"; r.part="custom"; r.take=String(v); r.u=Date.now(); render(); }
+function setMTCustom(date){ const v=parseFloat(document.getElementById("mtCustomH").value); if(!(v>0)){alert(translateText("入時數"));return;} const r=rows.find(x=>x.date===date); r.type="MT"; r.part="custom"; r.take=String(v); r.u=Date.now(); render(); }
 function fmtDT(dt){
   const y=dt.getFullYear(), m=String(dt.getMonth()+1).padStart(2,"0"), d=String(dt.getDate()).padStart(2,"0");
   const h=String(dt.getHours()).padStart(2,"0"), mi=String(dt.getMinutes()).padStart(2,"0");
@@ -2291,7 +2292,7 @@ function importCSV(input){
         document.getElementById("month").value=target;
         await buildMonth();
       }
-      alert(translateText("已匯入")+" "+applied+" "+translateText("日到")+" "+target+(skipped?"（"+skipped+" 日超出目標月份日數，已略過）":""));
+      alert(translateText("已匯入")+" "+applied+" "+translateText("日到")+" "+target+(skipped?translateText("（"+skipped+" 日超出目標月份日數，已略過）"):""));
     }catch(e){ alert(translateText("CSV 格式唔啱")); }
     input.value="";
   };
@@ -2386,7 +2387,7 @@ function updateSaveMark(){
   const t=new Date(lastSavedAt);
   const mins=Math.floor((Date.now()-lastSavedAt)/60000);
   const ago = mins<1 ? "剛剛保存" : mins+" 分鐘前保存";
-  el.textContent="✓ "+ago+"（"+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+"）";
+  el.textContent=translateText("✓ "+ago+"（"+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+"）");
 }
 setInterval(updateSaveMark, 30000);
 </script>
@@ -2426,11 +2427,11 @@ function showClaimInfo(date){
   const title = document.getElementById("claimTitle");
   const body = document.getElementById("claimBody");
   if(o.lsa){
-    title.textContent = "🍱 可申領";
-    body.innerHTML = "呢日有效時數 <b>"+o.effH+" 小時</b>，達到 12 小時門檻，係今個月第 <b>"+o.count+"</b> 次申領（"+o.pct+"）。<br><br>定義：滾動 24 小時期間內有效工作滿 12 小時，而且先可以申領一次膳食津貼。";
+    title.textContent = translateText("🍱 可申領");
+    body.innerHTML = translateText("呢日有效時數 <b>"+o.effH+" 小時</b>，達到 12 小時門檻，係今個月第 <b>"+o.count+"</b> 次申領（"+o.pct+"）。<br><br>定義：滾動 24 小時期間內有效工作滿 12 小時，而且先可以申領一次膳食津貼。");
   } else {
-    title.textContent = "🍱 不可申領";
-    body.innerHTML = "原因：<b>"+o.status+"</b><br><br>定義：滾動 24 小時期間內有效工作要滿 12 小時，而且先可以申領一次膳食津貼；唔符合其中一項，呢日就唔可以申領。";
+    title.textContent = translateText("🍱 不可申領");
+    body.innerHTML = translateText("原因：<b>"+o.status+"</b><br><br>定義：滾動 24 小時期間內有效工作要滿 12 小時，而且先可以申領一次膳食津貼；唔符合其中一項，呢日就唔可以申領。");
   }
   document.getElementById("claimOverlay").style.display = "flex";
 }
@@ -2485,11 +2486,11 @@ function drawVL(){
   const row=document.getElementById("vlPartRow");
   const hint=document.getElementById("vlHint");
   if(vlStart && !vlEnd){
-    hint.textContent = "第一日 "+vlStart+"：揀 AM／PM／全日，撳「確定」只放當日；或點選另一日橫跨放長假。";
+    hint.textContent = translateText("第一日 "+vlStart+"：揀 AM／PM／全日，撳「確定」只放當日；或點選另一日橫跨放長假。");
     row.style.display="flex";
     row.innerHTML = ["AM","PM",""].map(part=>`<button class="${vlStartPart===part?"active":""}" onclick="vlStartPart='${part}';drawVL()">${part||"全日"}</button>`).join("");
   } else if(vlStart && vlEnd){
-    hint.textContent = vlStart+" 至 "+vlEnd+"：最後一日揀 AM／PM／全日，再撳「確定」。";
+    hint.textContent = translateText(vlStart+" 至 "+vlEnd+"：最後一日揀 AM／PM／全日，再撳「確定」。");
     row.style.display="flex";
     row.innerHTML = ["AM","PM",""].map(part=>`<button class="${vlEndPart===part?"active":""}" onclick="vlEndPart='${part}';drawVL()">${part||"全日"}</button>`).join("");
   } else { row.style.display="none"; }
@@ -2606,10 +2607,10 @@ const I18N = {"已儲存到此裝置 ✓":"Saved on this device ✓","儲存失�
 "上班日":"Workday","放假 ▾":"Leave ▾","放假":"Leave","清空當日":"Clear day","清除":"Clear",
 "上班時間":"Start time","下班時間":"End time","自訂 730":"Custom 730","自訂 2106":"Custom 2106","自訂":"Custom",
 "當日 OT（小時）":"OT today (hrs)","放取工時（小時）":"Time taken (hrs)",
-"可申領":"Claimable","不可":"Not claimable","休息日":"Rest day","今日":"Today","累計":"Total",
+"可申領":"Claimable","不可":"No LSA","休息日":"Rest day","今日":"Today","累計":"Total",
 "死鐘":"Dead clock","基本月薪":"Basic monthly salary","總薪金":"Basic monthly salary","保留生鐘":"Retain live clock",
-"固定餘額":"Dead balance","活動餘額":"Live balance","總餘額（上限 59.5）":"Total (limit 59.5)",
-"超時金":"OT pay","小時":"hrs","全額":"Full","半額":"Half",
+"固定餘額":"Fixed","活動餘額":"Live","總餘額（上限 59.5）":"Total (limit 59.5)",
+"超時金 $":"OT Pay $","超時金":"OT Pay","小時":"hrs","全額":"Full","半額":"Half",
 "登入":"Log in","註冊":"Sign up","登出":"Log out","電郵":"Email","密碼":"Password",
 "用 GitHub 登入":"Log in with GitHub","儲存到帳戶":"Save to account","匯出 CSV":"Export CSV",
 "月份":"Month","上一月":"Prev","下一月":"Next","回到今月":"This month",
@@ -2636,12 +2637,12 @@ const I18N = {"已儲存到此裝置 ✓":"Saved on this device ✓","儲存失�
 "想換機都睇到？":"Want it on another device?","喺「帳戶」頁註冊登入，紀錄就會同步上雲端，換裝置自動載入。":" Sign up in Account to sync to the cloud.",
 "死鐘、基本月薪、保留生鐘喺「死鐘／OT」頁入一次就記住。":"Enter dead clock, salary and retained live clock once in Dead / OT.",
 "點選第一日，再揀 AM／PM／全日；撳「確定」只放當日，點選另一日就係橫跨一段長假期。":"Pick the first day and AM/PM/full day; Confirm for one day, or tap another day for a longer break.",
-"全日":"Full day","年假":"Annual leave",
+"全日":"Full day","年假":"VL",
 "未登入：資料只會留喺呢部裝置，註冊／登入後會自動儲存同步。":"Not logged in: data stays on this device; sign up / log in to sync automatically.",
 "未登入：資料只會留喺呢部裝置，登入後會自動同步。":"Not logged in: data stays on this device; log in to sync automatically.",
 "未設定 Supabase（見 SETUP.md），而家係離線模式。":"Supabase not configured (see SETUP.md); offline mode.",
 "樣本已載入，登入後撳「儲存到帳戶」保存":"Sample loaded; log in and tap Save to account",
-"註冊新帳號":"Create account","重新產生該月":"Rebuild month","清空":"Clear all","餘額":"balance",
+"註冊新帳號":"Create account","重新產生該月":"Rebuild month","清空":"Clear","餘額":"balance",
 "原因：":"Reason: ","定義：滾動 24 小時期間內有效工作要滿 12 小時，而且先可以申領一次膳食津貼；唔符合其中一項，呢日就唔可以申領。":"Definition: at least 12 effective working hours within the rolling 24-hour window, and at least 24 hours since the previous claim's end time. If either fails, this day is not claimable.",
 "不可申領":"Not claimable","電郵地址":"Email address","密碼（最少 6 位）":"Password (at least 6 characters)","回到頂部":"Back to top",
 "儲存中…":"Saving…","已同步 ✓":"Synced ✓","已載入雲端資料":"Cloud data loaded","未儲存…":"Unsaved…",
@@ -2657,9 +2658,23 @@ const I18N = {"已儲存到此裝置 ✓":"Saved on this device ✓","儲存失�
 "儲存失敗，請睇頁頂同步狀態":"Save failed; check the sync status at the top",
 "呢日有效時數":"Effective hours today:","達到 12 小時門檻，係今個月第":"Meets the 12-hour threshold; claim no.",
 "次申領（":"this month (","）。":").","，達到 12 小時門檻，係今個月第":"; meets the 12-hour threshold; claim no.","定義：滾動 24 小時期間內有效工作滿 12 小時，而且先可以申領一次膳食津貼。":"Definition: at least 12 effective working hours within the rolling 24-hour window, and at least 24 hours since the previous claim's end time.",
-"仿書紙":"Paper","iOS 淺色":"iOS light","Android Material You":"Android Material You","iOS 深色":"iOS dark","主題":"Theme"
+"超時":"OT","設定 ▾":"Settings ▾","設定":"Settings","明細 ▾":"Details ▾","帳戶／月份工具":"Account / Month","今日年假餘額":"Available:","天":"days","起始設定 ▾":"Initial settings ▾","起始日期":"Start date","起始天數":"Starting days","每年天數":"Days per year","積存上限":"Cap","儲存":"Save","✈️ 海外課程 ▾":"✈️ Overseas Courses ▾","海外課程":"Overseas Courses","開始":"Start","結束":"End","加入海外課程期間":"Add overseas period","未設定海外課程期間":"No overseas period set","刪除":"Delete","📅 月曆":"📅 Calendar","月曆":"Calendar","關閉":"Close","自己計":"Offline Excel","上班＋TO":"Work + TO","🍱 可":"🍱 Claimable","🍱 不可":"🍱 No LSA","🍱 可申領":"🍱 Claimable","🍱 不可申領":"🍱 No LSA","👶 育兒假":"👶 Childcare","育兒假":"Childcare","改生日":"Edit DOB","TO 全日":"TO Full day","MT 自訂 h":"MT Custom h","時數 2:30":"Hours (e.g. 2:30)","預計時間 09:30":"ETA (e.g. 09:30)","或":"or","扣":"Deduct","固定":"Fixed","生鐘（當月）":"Live (Month)","總餘額":"Total","先扣固定":"Fixed first","不足自動補生鐘":"Auto-cover w/ Live","先扣生鐘":"Live first","不足會詢問補扣":"Ask to cover w/ Fixed","TO 全日 9小時36分":"TO Full day 9h36m","🏖 VL 年假":"🏖 VL","VL 年假":"VL","匯入 CSV":"Import CSV","格式同匯出相同，可下載範例改完再匯入。":"Same format as export. Download the sample, edit, then import.","匯入時會問搬到邊個月，日子按日期對應。":"You will be asked which month to import to; days map by date.","揀 CSV 檔":"Choose CSV file","⬇️ 範例":"⬇️ Sample","例如 30000":"e.g. 30000","例如 10":"e.g. 10","首次設定已填寫":"Set at first setup","✎ 修改":"✎ Edit","修改":"Edit","拆解":"Breakdown","快捷編輯":"Quick Edit","上班":"Start","下班":"End","TO 放假":"TO Leave","月薪":"Salary","確定要清空成個月嘅紀錄？":"Clear the whole month?","確定清空成個月嘅紀錄？":"Clear the whole month?","確定清空":"Clear","時間格式唔啱，例 9 或 9:30":"Invalid time format, e.g. 9 or 9:30","放取時數要大過0、最多9小時36分；格式例 2 或 2:30":"Time taken must be over 0 and at most 9h36m; e.g. 2 or 2:30","👶 育兒假：未設定子女出生日期":"👶 Childcare: child DOB not set","修改子女出生日期（YYYY-MM-DD）":"Edit child DOB (YYYY-MM-DD)","首次育兒假：輸入子女出生日期（YYYY-MM-DD）":"Childcare: enter child DOB (YYYY-MM-DD)","出生日期格式唔啱":"Invalid DOB format","育兒假只限子女0至3歲期間，本日不在週期內，已阻擋。":"Childcare is only for age 0-3; this day is outside the period. Blocked.","育兒假總上限9天已用滿，已阻擋。":"Childcare total limit of 9 days reached. Blocked.","入時數":"Enter hours","請入正確海外課程開始同結束日期":"Enter valid overseas course start and end dates","⚠雲端月份未載入完成，已用年假可能少計。":"⚠ Cloud months not loaded yet; used VL may be undercounted.","⚠可能少計":"⚠ may undercount","扣固定超時時數，不足自動補扣生鐘":"Fixed first, auto-cover w/ Live","先扣生鐘，不足扣固定（已確認補扣）":"Live first, covered w/ Fixed (confirmed)","只扣當月超時時數（生鐘）":"Live (Month) only","合併扣減（固定優先，不足再扣生鐘）":"Fixed first, auto-cover w/ Live","同日上班時間保留顯示":"work times kept","同日上班＋TO，時間欄保留":"Work + TO, times kept","舊自訂資料":"old custom","實際精準扣減，按分鐘計算":"Exact deduction to the minute (no half-hour rounding)","實際精準扣減，按分鐘計算，不四捨五入至半小時":"Exact deduction to the minute (no half-hour rounding)","TO 全日：不可申領 🍱":"TO Full day: No LSA 🍱","分享":"Share","安裝應用程式／加入主畫面":"Install app / Add to Home Screen","：iPhone Safari 撳下方「":": iPhone Safari tap \"","」⬆️ →「":"\" ⬆️ → \"","」；Android Chrome 撳右上 ⋮ →「":"\"; Android Chrome tap ⋮ → \"","。之後撳 🍱 圖示就開到，離線都用到。":". Then tap the 🍱 icon; works offline.","仿書紙":"Paper","iOS 淺色":"iOS light","Android Material You":"Android Material You","iOS 深色":"iOS dark","主題":"Theme"
 };
-const I18N_PATTERNS = [ [/確定要清空 (\d{4}-\d{2}) 成個月嘅紀錄？/g,"Are you sure you want to clear all records for $1?"],
+const I18N_PATTERNS = [[/餘額不足，欠 (\d+) 小時 (\d+) 分/g,"Insufficient balance (short $1h $2m)"],
+[/距爆假 (\d+) 天（([\d-]+)）/g,"Cap in $1d ($2)"],
+[/已排未放 ([\d.]+) 天/g,"Planned $1 days"],
+[/海外課程不累積：(\d+) 日/g,"Overseas (no accrual): $1 days"],
+[/([\d-]+) 至 ([\d-]+)/g,"$1 to $2"],
+[/當月活期餘額（生鐘）只有 ([\d.]+) 小時，不足扣 TO 全日 9小時36分。\n是否同意先扣完生鐘，再用固定超時時數補扣不足的 ([\d.]+) 小時？\n（取消＝唔提交，可改揀其他扣減方式）/g,"Live (Month) is only $1 hrs, not enough for TO Full day 9h36m.\nUse Live first, then cover the short $2 hrs with Fixed?\n(Cancel = do not submit)"],
+[/本週期（(\d)–(\d)歲）已用滿3天，不可跨週期累積，已阻擋。/g,"This period ($1-$2y) has used all 3 days; no carry-over. Blocked."],
+[/（(\d+) 日超出目標月份日數，已略過）/g," ($1 days beyond target month, skipped)"],
+[/TO (AM|PM)：扣減 /g,"TO $1: deduct "],
+[/TO 全日：扣減 9小時36分/g,"TO Full day: deduct 9h36m"],
+[/TO（舊自訂資料）：扣減 /g,"TO (old custom): deduct "],
+[/(\d+)小時(\d+)分/g,"$1h$2m"],
+[/(\d+)小時/g,"$1h"],
+[/✓ 剛剛保存/g,"✓ Saved just now"],
+[/✓ (\d+) 分鐘前保存/g,"✓ Saved $1 min ago"], [/確定要清空 (\d{4}-\d{2}) 成個月嘅紀錄？/g,"Are you sure you want to clear all records for $1?"],
  [/確定清空 (\d{4}-\d{2})/g,"Clear $1"],
  [/([\d-]+) 至 ([\d-]+)：最後一日揀 AM／PM／全日，再撳「確定」。/g,"$1 to $2: choose AM/PM/full day for the last day, then tap Confirm."],
  [/已登入：(.+)，資料會自動同步。/g,"Logged in: $1; data syncs automatically."],
@@ -2697,7 +2712,7 @@ function applyLang(){
   if(lang!=="en") return;
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
-  nodes.forEach(n=>{ const v=translateText(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; });
+  nodes.forEach(n=>{ if(n.parentElement&&n.parentElement.closest("#csvSample,#bdYi,#bdJi,#bdLunar")) return; const v=translateText(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; });
   document.querySelectorAll("[placeholder]").forEach(el=>el.placeholder=translateText(el.placeholder));
   document.querySelectorAll("[title]").forEach(el=>el.title=translateText(el.title));
   document.querySelectorAll("[aria-label]").forEach(el=>el.setAttribute("aria-label",translateText(el.getAttribute("aria-label"))));
@@ -2728,7 +2743,7 @@ if(window.matchMedia("(display-mode: standalone)").matches || navigator.standalo
     <button onclick="stepDay(-1)">‹</button>
     <button id="mobileToday" onclick="goToday()">今日</button>
     <button onclick="stepDay(1)">›</button>
-    <button id="mobileEditBtn" onclick="toggleQuickEdit()" aria-label="編輯"><span class="chev"></span></button>
+    <button id="mobileEditBtn" onclick="toggleQuickEdit()" aria-label="快捷編輯"><span class="chev"></span></button>
   </div>
   <div id="quickEdit" hidden>
     <div class="qe-title" id="qeTitle"></div>
@@ -2787,7 +2802,7 @@ function updateMobileBar(){
     const day=res.find(o=>o.r.date===selectedDate); const dayAmt=day?Math.round(day.otH*totalSalary/CFG.otDivisor+(day.lsa?(day.count<=10?CFG.mealFull:CFG.mealHalf):0)):0;
     document.getElementById("msDay").textContent=dayAmt?" +$"+dayAmt.toLocaleString():"";
     const br=document.getElementById("msBreak");
-    if(br) br.textContent="超時 $"+otPay.toLocaleString()+" + 🍱 $"+meal.toLocaleString()+" + 月薪 $"+(totalSalary||0).toLocaleString();
+    if(br) br.textContent=translateText("超時 $"+otPay.toLocaleString()+" + 🍱 $"+meal.toLocaleString()+" + 月薪 $"+(totalSalary||0).toLocaleString());
     
     document.getElementById("msLive").textContent=translateText("生鐘")+" "+(Math.round(live*100)/100);
     document.getElementById("mobileToday").textContent=selectedDate.slice(5);
@@ -2846,7 +2861,7 @@ function lockSetupInputs(){
     }
     ["deadHours","totalSalary"].forEach(id=>{
       const el=document.getElementById(id);
-      if(el){ el.readOnly=true; el.style.background="var(--bg)"; el.style.color="var(--muted)"; el.title="首次設定已填寫"; }
+      if(el){ el.readOnly=true; el.style.background="var(--bg)"; el.style.color="var(--muted)"; el.title=translateText("首次設定已填寫"); }
     });
   }catch(e){}
 }
@@ -2866,7 +2881,7 @@ setInterval(lockSetupInputs,2000); lockSetupInputs(); try{showDeadHM(deadHours)}
 <script>
 function openImportDialog(){ document.getElementById("importDialog").showModal(); }
 function downloadCsvSample(){
-  const text="\uFEFF"+document.getElementById("csvSample").textContent;
+  const text="\uFEFF"+((typeof lang!=="undefined"&&lang==="en")?"Date,Weekday,Start,End,Shift start,Shift end,Effective start,Effective hrs,LSA,Count,Rate,Status,OT,Time taken,Type,Part,DeductFrom,Overseas\n2026-12-01,Tue,730,2106,12-01 07:30,12-01 21:06,12-01 07:30,13.6,1,1,100%,Claimable,4,,work,,both,0\n":document.getElementById("csvSample").textContent);
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));
   a.download="LSA_sample.csv"; a.click();
