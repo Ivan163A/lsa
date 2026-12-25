@@ -1,6 +1,8 @@
 {
+  "id": "./",
   "name": "本地膳食津貼 🍱 計算器",
   "short_name": "🍱 計算器",
+  "description": "離線本地膳食津貼（LSA）、OT 死／生鐘、補休、年假與育兒假計算器",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,13 +10,13 @@
   "theme_color": "#2563eb",
   "icons": [
     {
-      "src": "icon-192.png?v=41",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png?v=41",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

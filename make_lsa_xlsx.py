@@ -41,18 +41,20 @@ def build_workbook(out_path: Path) -> None:
     ws["H2"].number_format = "0.00"
     ws["H2"].fill = yellow
 
-    ws["J2"] = "說明"
-    ws.merge_cells("K2:L2")
-    ws["K2"] = "填黃格：月薪/死鐘/上下班"
-    ws["K2"].font = Font(color="64748B", size=10)
+    ws["J2"] = "保留生鐘"
+    ws["K2"] = 0
+    ws["K2"].number_format = "0.00"
+    ws["K2"].fill = yellow
+    ws["L2"] = "轉下月死鐘"
+    ws["L2"].font = Font(color="64748B", size=10)
 
     for ref in ("A2", "B2", "D2", "E2", "G2", "H2", "J2", "K2", "L2"):
         ws[ref].border = border
 
     ws.merge_cells("A3:L3")
     ws["A3"] = (
-        "填黃色格：改 B2 月份會自動更新日期與星期；上班/下班入 0730、2106 或 7:30；"
-        "類型 work/TO/VL/MT/CC；時段 AM/PM/custom；放取工時填實際扣減時數。"
+        "填黃色格：改 B2 月份會自動更新日期與星期；H2 填死鐘，K2 填保留生鐘（由當月生鐘扣除並轉下月死鐘）；"
+        "上班/下班入 0730、2106 或 7:30；類型 work/TO/VL/MT/CC；時段 AM/PM/custom；放取工時填實際扣減時數。"
     )
     ws["A3"].font = Font(color="888888", size=10)
 
@@ -93,12 +95,16 @@ def build_workbook(out_path: Path) -> None:
         ws.cell(row=r, column=5).value = "work"
 
         # Hidden helper columns M..S (13..19) matching index.html rules
-        # R (18), S (19): parsed time fractions (supports both HHMM integers and Excel time fractions)
+        # R (18), S (19): parsed time fractions (supports text "07:30"/"0730", Excel time fractions, and HHMM integers)
         ws.cell(row=r, column=18).value = (
-            f'=IF(C{r}="","",IF(C{r}<1,C{r},INT(C{r}/100)/24+MOD(C{r},100)/1440))'
+            f'=IF(C{r}="","",IF(ISTEXT(C{r}),IF(ISNUMBER(FIND(":",C{r})),TIMEVALUE(C{r}),'
+            f'INT(VALUE(C{r})/100)/24+MOD(VALUE(C{r}),100)/1440),'
+            f'IF(C{r}<1,C{r},INT(C{r}/100)/24+MOD(C{r},100)/1440)))'
         )
         ws.cell(row=r, column=19).value = (
-            f'=IF(D{r}="","",IF(D{r}<1,D{r},INT(D{r}/100)/24+MOD(D{r},100)/1440))'
+            f'=IF(D{r}="","",IF(ISTEXT(D{r}),IF(ISNUMBER(FIND(":",D{r})),TIMEVALUE(D{r}),'
+            f'INT(VALUE(D{r})/100)/24+MOD(VALUE(D{r}),100)/1440),'
+            f'IF(D{r}<1,D{r},INT(D{r}/100)/24+MOD(VALUE(D{r}),100)/1440)))'
         )
         # N (14): raw shift hours (same start/end => 0)
         ws.cell(row=r, column=14).value = (
@@ -124,12 +130,12 @@ def build_workbook(out_path: Path) -> None:
         )
         # P (16): dead balance remaining (dead-first deduction)
         if d == 1:
-            ws.cell(row=r, column=16).value = f"=$H$2-MIN($H$2,O{r})"
+            ws.cell(row=r, column=16).value = f"=MAX(0,N($H$2))-MIN(MAX(0,N($H$2)),O{r})"
         else:
             ws.cell(row=r, column=16).value = f"=P{r-1}-MIN(P{r-1},O{r})"
         # Q (17): live balance remaining
         if d == 1:
-            ws.cell(row=r, column=17).value = f"=K{r}-MIN(K{r},O{r}-($H$2-P{r}))"
+            ws.cell(row=r, column=17).value = f"=K{r}-MIN(K{r},O{r}-(MAX(0,N($H$2))-P{r}))"
         else:
             ws.cell(row=r, column=17).value = f"=Q{r-1}+K{r}-MIN(Q{r-1}+K{r},O{r}-(P{r-1}-P{r}))"
 
@@ -180,11 +186,12 @@ def build_workbook(out_path: Path) -> None:
         ("全額次數", '=COUNTIF(J5:J35,"100%")', "0"),
         ("半額次數", '=COUNTIF(J5:J35,"50%")', "0"),
         ("LSA 金額", '=COUNTIF(J5:J35,"100%")*152+COUNTIF(J5:J35,"50%")*76', "#,##0"),
-        ("生鐘（活動餘額）", "=Q35", "0.00"),
+        ("生鐘（可計超時金）", "=MAX(0,Q35-MIN(MAX(0,N($K$2)),MAX(0,Q35)))", "0.00"),
         ("固定餘額（死鐘）", "=P35", "0.00"),
-        ("超時金", "=MAX(0,INT(Q35*E2/175))", "#,##0"),
-        ("總收入（超時+LSA+月薪）", '=MAX(0,INT(Q35*E2/175))+COUNTIF(J5:J35,"100%")*152+COUNTIF(J5:J35,"50%")*76+E2', "#,##0"),
+        ("超時金", "=MAX(0,INT(C41*E2/175))", "#,##0"),
+        ("總收入（超時+LSA+月薪）", "=C43+C40+E2", "#,##0"),
         ("總餘額（死+生，>59.5警告）", "=P35+Q35", "0.00"),
+        ("下月承前死鐘（死鐘+保留）", "=P35+MIN(MAX(0,N($K$2)),MAX(0,Q35))", "0.00"),
     ]
     start_row = 37
     for i, (lab, formula, num_fmt) in enumerate(labels):
@@ -198,18 +205,19 @@ def build_workbook(out_path: Path) -> None:
     notes = [
         "LSA 離線計算機說明",
         "",
-        "1. 修改 B2 月份會自動重算 A5:A35 日期與星期；填寫 E2 基本月薪、H2 死鐘（預設 0，不含個人資料）。",
-        "2. 黃色格輸入上班／下班時間：支援 0730、2106 或 Excel 時間 7:30；上下班相同時間計為 0 小時（跨午夜需不同時間）。",
+        "1. 修改 B2 月份會自動重算 A5:A35 日期與星期；填寫 E2 基本月薪、H2 死鐘、K2 保留生鐘（預設 0，不含個人資料）。",
+        "2. 黃色格輸入上班／下班時間：支援 0730、2106、文字 07:30 或 Excel 時間 7:30；上下班相同時間計為 0 小時（跨午夜需不同時間）。",
         "3. 類型支援 work（上班）、TO（補休）、VL（年假）、MT（醫療）、CC（育兒假）；時段支援 AM、PM、custom 或留空（全日）。",
         "4. LSA 規則：以滾動 24 小時窗口由有效起計時間計算，有效時數滿 12 小時即可申領；首 10 次全額 $152，其後半額 $76。TO/VL/CC 全日不可申領。",
         "5. OT 規則：每日超過 9 小時 36 分部分，以半小時為單位向下取整；放取工時 > 0 或類型為 MT／TO／VL（含半日）／CC 當日不賺 OT（與網站一致）。",
         "6. 扣減規則：放取／TO 先扣死鐘，不足再扣生鐘；TO 全日扣 9.6 小時、TO AM/PM 依放取工時扣減（留空預設 4.8 小時）；VL／MT／CC 不扣。",
-        "7. 超時金 = 生鐘活動餘額 × 基本月薪 ÷ 175（向下取整，扣減後計算，與網站一致）；總收入 = 超時金 + LSA 金額 + 基本月薪。",
-        "8. 總餘額（L5:L35 與 C45）超過 59.5 小時會自動顯示紅色警告。完全離線免登入，改完請另存新檔保留每月紀錄。",
+        "7. 保留生鐘（K2）：從當月生鐘餘額扣除（最多扣至當月生鐘餘額），成為下一個月的死鐘（C46），不會變成當月超時金。",
+        "8. 超時金 = 可計超時金生鐘（C41） × 基本月薪 ÷ 175（向下取整，扣除保留生鐘後計算，與網站一致）；總收入 = 超時金 + LSA 金額 + 基本月薪。",
+        "9. 總餘額（L5:L35 與 C45）為死鐘 + 未扣保留前生鐘，超過 59.5 小時會自動顯示紅色警告。完全離線免登入，改完請另存新檔保留每月紀錄。",
     ]
     for i, note in enumerate(notes, 1):
         ws2.cell(row=i, column=1, value=note)
-    ws2.column_dimensions["A"].width = 96
+    ws2.column_dimensions["A"].width = 104
     ws2["A1"].font = title_font
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,8 @@
--- Supabase schema for Ivan163A/lsa (idempotent)
+-- Supabase schema for Ivan163A/lsa (idempotent, hardened)
 -- Aligned with live DB schema: lsa_months, lsa_settings (with per-field timestamps), and lsa_days.
 -- Allows month = '_prefs' in lsa_months for syncing VL and childcare preferences.
+-- Uses (select auth.uid()) = user_id in RLS policies to avoid per-row re-evaluation (auth_rls_initplan).
+-- Restricts table grants to authenticated (SELECT/INSERT/UPDATE/DELETE only) and revokes anon/public access.
 
 create table if not exists public.lsa_months (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -18,20 +20,15 @@ alter table public.lsa_months
 
 alter table public.lsa_months enable row level security;
 
-do $$ begin
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_months' and policyname = 'lsa_months_select_own') then
-    create policy "lsa_months_select_own" on public.lsa_months for select using (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_months' and policyname = 'lsa_months_insert_own') then
-    create policy "lsa_months_insert_own" on public.lsa_months for insert with check (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_months' and policyname = 'lsa_months_update_own') then
-    create policy "lsa_months_update_own" on public.lsa_months for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_months' and policyname = 'lsa_months_delete_own') then
-    create policy "lsa_months_delete_own" on public.lsa_months for delete using (auth.uid() = user_id);
-  end if;
-end $$;
+drop policy if exists "lsa_months_select_own" on public.lsa_months;
+drop policy if exists "lsa_months_insert_own" on public.lsa_months;
+drop policy if exists "lsa_months_update_own" on public.lsa_months;
+drop policy if exists "lsa_months_delete_own" on public.lsa_months;
+
+create policy "lsa_months_select_own" on public.lsa_months for select using ((select auth.uid()) = user_id);
+create policy "lsa_months_insert_own" on public.lsa_months for insert with check ((select auth.uid()) = user_id);
+create policy "lsa_months_update_own" on public.lsa_months for update using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "lsa_months_delete_own" on public.lsa_months for delete using ((select auth.uid()) = user_id);
 
 create table if not exists public.lsa_settings (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -47,20 +44,15 @@ alter table public.lsa_settings add column if not exists salary_u bigint not nul
 
 alter table public.lsa_settings enable row level security;
 
-do $$ begin
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_settings' and policyname = 'lsa_settings_select_own') then
-    create policy "lsa_settings_select_own" on public.lsa_settings for select using (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_settings' and policyname = 'lsa_settings_insert_own') then
-    create policy "lsa_settings_insert_own" on public.lsa_settings for insert with check (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_settings' and policyname = 'lsa_settings_update_own') then
-    create policy "lsa_settings_update_own" on public.lsa_settings for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_settings' and policyname = 'lsa_settings_delete_own') then
-    create policy "lsa_settings_delete_own" on public.lsa_settings for delete using (auth.uid() = user_id);
-  end if;
-end $$;
+drop policy if exists "lsa_settings_select_own" on public.lsa_settings;
+drop policy if exists "lsa_settings_insert_own" on public.lsa_settings;
+drop policy if exists "lsa_settings_update_own" on public.lsa_settings;
+drop policy if exists "lsa_settings_delete_own" on public.lsa_settings;
+
+create policy "lsa_settings_select_own" on public.lsa_settings for select using ((select auth.uid()) = user_id);
+create policy "lsa_settings_insert_own" on public.lsa_settings for insert with check ((select auth.uid()) = user_id);
+create policy "lsa_settings_update_own" on public.lsa_settings for update using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "lsa_settings_delete_own" on public.lsa_settings for delete using ((select auth.uid()) = user_id);
 
 create table if not exists public.lsa_days (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -73,18 +65,24 @@ create table if not exists public.lsa_days (
 
 alter table public.lsa_days enable row level security;
 
+drop policy if exists "own days select" on public.lsa_days;
+drop policy if exists "own days insert" on public.lsa_days;
+drop policy if exists "own days update" on public.lsa_days;
+drop policy if exists "own days delete" on public.lsa_days;
+
+create policy "own days select" on public.lsa_days for select using ((select auth.uid()) = user_id);
+create policy "own days insert" on public.lsa_days for insert with check ((select auth.uid()) = user_id);
+create policy "own days update" on public.lsa_days for update using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "own days delete" on public.lsa_days for delete using ((select auth.uid()) = user_id);
+
+-- Least-privilege grants: revoke public/anon completely, prevent TRUNCATE/TRIGGER/REFERENCES
+revoke all on public.lsa_months, public.lsa_settings, public.lsa_days from public, anon, authenticated;
+grant select, insert, update, delete on public.lsa_months, public.lsa_settings, public.lsa_days to authenticated;
+
+-- Prevent API execution of internal event-trigger helper function if present
 do $$ begin
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_days' and policyname = 'own days select') then
-    create policy "own days select" on public.lsa_days for select using (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_days' and policyname = 'own days insert') then
-    create policy "own days insert" on public.lsa_days for insert with check (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_days' and policyname = 'own days update') then
-    create policy "own days update" on public.lsa_days for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'lsa_days' and policyname = 'own days delete') then
-    create policy "own days delete" on public.lsa_days for delete using (auth.uid() = user_id);
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke all on function public.rls_auto_enable() from public, anon, authenticated;
   end if;
 end $$;
 
