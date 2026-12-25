@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="🍱 計算器">
 <meta name="theme-color" content="#2563eb">
 <style>
-:root{--bg:#eef2f7;--bg1:#dbeafe;--card:#fff;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;--blue:#1d4ed8;--blue2:#2563eb;--ok:#15803d;--okbg:#dcfce7;--no:#b45309;--nobg:#fef3c7;--off:#94a3b8;--hover-bg:#f8fafc;--warn-bg:#fef2f2;--warn-border:#fecaca;--warn-text:#b91c1c;--ok-bg:#dcfce7;--ok-text:#166534;--info-bg:#fff3cd;--info-border:#ffeeba;--info-text:#856404;--almanac-bg:#fffdf4;--almanac-border:#c0392b;--almanac-text:#c0392b;--swipe-bg:var(--bg);--swipe-shadow:0 18px 42px rgba(15,23,42,.18);--radius:16px;--shadow:0 8px 24px rgba(15,23,42,.06)}
+:root{--bg:#eef2f7;--bg1:#dbeafe;--card:#fff;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;--blue:#1d4ed8;--blue2:#2563eb;--ok:#15803d;--okbg:#dcfce7;--no:#b45309;--nobg:#fef3c7;--off:#94a3b8;--hover-bg:#f8fafc;--warn-bg:#fef2f2;--warn-border:#fecaca;--warn-text:#b91c1c;--ok-bg:#dcfce7;--ok-text:#166534;--info-bg:#fff3cd;--info-border:#ffeeba;--info-text:#856404;--almanac-bg:#fffdf4;--almanac-border:#c0392b;--almanac-text:#c0392b;--swipe-bg:linear-gradient(180deg,var(--bg1) 0,var(--bg) 220px);--swipe-shadow:0 18px 42px rgba(15,23,42,.18);--radius:16px;--shadow:0 8px 24px rgba(15,23,42,.06)}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,var(--bg1) 0,var(--bg) 220px);color:var(--text);padding:24px 16px 48px}
 .wrap{max-width:1120px;margin:0 auto;touch-action:pan-y}
@@ -194,7 +194,8 @@ h1{font-size:22px}
 .tabbar button{flex:1;border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:var(--bg1);color:var(--muted);padding:9px 4px;font-size:13px;font-weight:600;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabbar button.active{background:var(--card);color:var(--text);opacity:1;padding:12px 4px 10px;box-shadow:0 -4px 14px rgba(15,23,42,.08);position:relative;z-index:2}
 .tab-panel{display:none}
-.tab-panel.active{display:block;animation:dayIn .3s cubic-bezier(.22,1,.36,1)}
+.tab-panel.active{display:block}
+.tab-panel.active.tab-fade{animation:dayIn .28s cubic-bezier(.22,1,.36,1)}
 .tab-wrap .card{border-radius:0 0 16px 16px;margin-bottom:10px}
 @media(max-width:700px){.tabbar button{font-size:12px;padding:8px 2px}.tabbar button.active{padding:11px 2px 9px}}
 .scroll-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -336,7 +337,6 @@ dialog::backdrop{animation:fadeIn .25s ease}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 #quickEdit:not([hidden]){animation:sheetUp .3s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes sheetUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-#bigDate{animation:fadeSlide .4s ease}
 @keyframes fadeSlide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .tab-pane{animation:fadeSlide .3s ease}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -439,6 +439,7 @@ body.vl-mode .wrap:not(.swipe-ghost) #bigDate,body.vl-mode .wrap:not(.swipe-ghos
 #panel-vl button:hover{background:var(--blue2);color:#fff}
 
 .swipe-card-live{will-change:transform,opacity;transform-origin:50% 85%;backface-visibility:hidden;background:var(--swipe-bg,var(--bg));outline:1px solid var(--line);border-radius:20px;box-shadow:var(--swipe-shadow)}
+.swipe-card-live.swipe-settling{box-shadow:0 0 0 rgba(0,0,0,0);outline-color:transparent}
 .swipe-stage{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
 .swipe-ghost{position:absolute!important;margin:0!important;box-sizing:border-box;pointer-events:none;background:var(--swipe-bg,var(--bg));outline:1px solid var(--line);border-radius:20px;box-shadow:var(--swipe-shadow);overflow:hidden}
 .wrap.swiping .tab-panel.active{animation:none}
@@ -702,11 +703,14 @@ function saveVL(){
   function clearWrapStyle(w){
     if(!w) return;
     w.style.transition=''; w.style.transform=''; w.style.opacity=''; w.style.transformOrigin='';
-    w.classList.remove('swiping','swipe-card-live');
+    w.classList.remove('swiping','swipe-card-live','swipe-settling');
   }
   function resetW(spring=true){
     const w=wrap(); if(!w) return;
-    w.style.transition=spring?'transform .34s cubic-bezier(.22,1.25,.36,1),opacity .22s ease':'transform .2s ease,opacity .2s ease';
+    w.style.transition=spring
+      ?'transform .34s cubic-bezier(.22,1.25,.36,1),opacity .22s ease,box-shadow .28s ease,outline-color .28s ease'
+      :'transform .2s ease,opacity .2s ease,box-shadow .2s ease,outline-color .2s ease';
+    w.classList.add('swipe-settling');
     w.style.transform='translate3d(0,0,0) rotate(0deg) scale(1)';
     w.style.opacity='1';
     curX=0; curY=0; curDeg=0; curScale=1; curOp=1;
@@ -788,7 +792,7 @@ function saveVL(){
     const reduced=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(reduced){
       clearWrapStyle(wrap());
-      showTab(tabs[next]); if(tabs[next]==='vl') renderVL();
+      showTab(tabs[next], false); if(tabs[next]==='vl') renderVL();
       return;
     }
     busy=true;
@@ -813,15 +817,18 @@ function saveVL(){
     ghost.style.opacity=curOp.toFixed(3);
     stage.appendChild(ghost); document.body.appendChild(stage);
     w.classList.add('swiping','swipe-card-live');
-    showTab(tabs[next]); if(tabs[next]==='vl') renderVL();
+    showTab(tabs[next], false); if(tabs[next]==='vl') renderVL();
     w.style.transformOrigin=pivotFor(w.getBoundingClientRect());
     w.style.transition='none';
     w.style.transform=`translate3d(${(-dir*38)}%,12px,0) rotate(${(-dir*6)}deg) scale(.95)`;
     w.style.opacity='0';
+    void ghost.offsetWidth;
     void w.offsetWidth;
     let done=false;
+    const onEnd=ev=>{ if(ev.target===w && ev.propertyName==='transform') finish(); };
     const finish=()=>{
       if(done) return; done=true;
+      w.removeEventListener('transitionend', onEnd);
       stage.remove(); busy=false;
       clearWrapStyle(w);
       curX=0; curY=0; curDeg=0; curScale=1; curOp=1;
@@ -830,11 +837,12 @@ function saveVL(){
       ghost.style.transition='transform .38s cubic-bezier(.22,.8,.32,1),opacity .34s ease';
       ghost.style.transform=`translate3d(${(dir*105)}%,-14px,0) rotate(${(dir*11)}deg) scale(.93)`;
       ghost.style.opacity='0';
-      w.style.transition='transform .42s cubic-bezier(.22,1.12,.36,1),opacity .3s ease';
+      w.style.transition='transform .42s cubic-bezier(.22,1.12,.36,1),opacity .3s ease,box-shadow .36s ease,outline-color .36s ease';
+      w.classList.add('swipe-settling');
       w.style.transform='translate3d(0,0,0) rotate(0deg) scale(1)';
       w.style.opacity='1';
     });
-    w.addEventListener('transitionend',ev=>{ if(ev.target===w && ev.propertyName==='transform') finish(); },{once:true});
+    w.addEventListener('transitionend', onEnd);
     setTimeout(finish,480);
   },{passive:true});
 })();
@@ -912,16 +920,21 @@ const STRINGS={zh:{workday:"上班日",leave:"放假",clearDay:"清空當日",st
 en:{workday:"Workday",leave:"Leave",clearDay:"Clear day",start:"Start time",end:"End time",claimable:"Claimable",notClaimable:"No LSA",today:"Today"}};
 function t(k){ return (STRINGS[lang]||STRINGS.zh)[k]||k; }
 const CFG={mealFull:152,mealHalf:76,otDivisor:175,balanceLimit:59.5,standardDay:9.6,defaultStartMin:450,defaultEndMin:1026}; // 預設上班07:30、下班17:06（07:30+9h36）
-function showTab(name){
+function showTab(name, animate=true){
   const cur=document.querySelector(".tabbar button.active");
   if(cur && cur.dataset.tab===name){
     cur.classList.remove("active");
-    document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active","tab-fade"));
     document.body.classList.remove("vl-mode");
     return;
   }
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
-  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("active", name==="settings" ? (p.id==="panel-auth"||p.id==="panel-tools") : p.id==="panel-"+name));
+  document.querySelectorAll(".tab-panel").forEach(p=>{
+    const on = name==="settings" ? (p.id==="panel-auth"||p.id==="panel-tools") : p.id==="panel-"+name;
+    p.classList.remove("tab-fade");
+    p.classList.toggle("active", on);
+    if(on && animate) p.classList.add("tab-fade");
+  });
   document.body.classList.toggle("vl-mode", name==="vl");
 }
 function toggleThemeMenu(e){
