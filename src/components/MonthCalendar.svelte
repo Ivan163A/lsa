@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shiftYM } from '../lib/calc';
   import { weekdayHeaders } from '../lib/i18n';
   import { appStore } from '../stores/app.svelte';
 
@@ -8,6 +9,7 @@
   let lpY = 0;
 
   const headers = $derived(weekdayHeaders(appStore.lang));
+  const isCurrentMonth = $derived(appStore.activeMonth === appStore.todayStr.slice(0, 7));
   const leadSlots = $derived.by(() => {
     const first = appStore.monthComputed.days[0];
     if (!first) return 0;
@@ -72,6 +74,33 @@
     }
   }
 </script>
+
+<div class="cal-nav">
+  <button
+    type="button"
+    class="cal-nav-btn"
+    aria-label={appStore.tr('上一月')}
+    title={appStore.tr('上一月')}
+    onclick={() => void appStore.buildMonth(shiftYM(appStore.activeMonth, -1))}
+  >‹</button>
+  <div class="cal-nav-title">
+    <span>{appStore.activeMonth}</span>
+    {#if !isCurrentMonth}
+      <button
+        type="button"
+        class="cal-today-btn"
+        onclick={() => void appStore.goToday()}
+      >{appStore.tr('回到今月')}</button>
+    {/if}
+  </div>
+  <button
+    type="button"
+    class="cal-nav-btn"
+    aria-label={appStore.tr('下一月')}
+    title={appStore.tr('下一月')}
+    onclick={() => void appStore.buildMonth(shiftYM(appStore.activeMonth, 1))}
+  >›</button>
+</div>
 
 <div class="cal">
   {#each headers as h (h)}

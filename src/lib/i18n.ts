@@ -260,7 +260,8 @@ export const I18N: Record<string, string> = {
   '21:06 下班': '21:06 End',
   '工作': 'Worked',
   '日': 'd',
-  '至': 'to'
+  '至': 'to',
+  '離線模式，修改已暫存本機': 'Offline; changes saved locally'
 };
 
 export const I18N_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [

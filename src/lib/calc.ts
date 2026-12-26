@@ -16,6 +16,8 @@ import type {
   MonthComputed,
   MonthRecord,
   OtSummary,
+  PriorMonthContext,
+  PriorMonthTail,
   StoredMonthRow,
   VlSettings,
   VlSummary,
@@ -371,12 +373,16 @@ export function computeMonth(
   dayRows: DayRow[],
   allMonths: MonthRecord[] = [],
   seedPrev = true,
-  depth = 0
+  depth = 0,
+  initialSeed?: PriorMonthTail
 ): ComputedDayBase[] {
   let prevStartDT: Date | null = null;
   let prevLSA = false;
 
-  if (seedPrev && depth < 12) {
+  if (initialSeed !== undefined) {
+    prevLSA = initialSeed.prevLSA;
+    prevStartDT = initialSeed.prevStartDT;
+  } else if (seedPrev && depth < 12) {
     const first = dayRows.find((r) => r.date && r.date[0] !== '_');
     if (first) {
       const pym = prevYmOf(first.date.slice(0, 7));
@@ -475,16 +481,25 @@ export function computeMonth(
   return out;
 }
 
-export function openingDeadFor(ym: string, baseDeadHours: number, allMonths: MonthRecord[]): number {
+export function computePriorMonthContext(
+  ym: string,
+  baseDeadHours: number,
+  allMonths: MonthRecord[]
+): PriorMonthContext {
   let dead = Math.max(0, baseDeadHours || 0);
   const sorted = allMonths
     .filter((m) => YM_RE.test(m.month) && m.month < ym)
     .sort((a, b) => a.month.localeCompare(b.month));
 
+  let prevYm: string | null = null;
+  let tail: PriorMonthTail = { prevLSA: false, prevStartDT: null };
+
   for (const m of sorted) {
     const dayRows = m.rows.filter((r): r is DayRow => !!r && !!r.date && r.date[0] !== '_');
     const meta = m.rows.find((r) => r && r.date === '_meta') as { retain?: number } | undefined;
-    const res = computeMonth(dayRows, allMonths, true);
+    const seed: PriorMonthTail =
+      prevYm !== null && prevYmOf(m.month) === prevYm ? tail : { prevLSA: false, prevStartDT: null };
+    const res = computeMonth(dayRows, allMonths, false, 0, seed);
     let liveRemain = 0;
     for (const o of res) {
       liveRemain += o.otH;
@@ -494,9 +509,22 @@ export function openingDeadFor(ym: string, baseDeadHours: number, allMonths: Mon
     }
     const retain = Math.min(Math.max(0, parseFloat(String(meta?.retain ?? 0)) || 0), Math.max(0, liveRemain));
     dead += retain;
+    prevYm = m.month;
+    const lastDay = res[res.length - 1];
+    tail =
+      lastDay && lastDay.lsa
+        ? { prevLSA: true, prevStartDT: lastDay.effStartDT }
+        : { prevLSA: false, prevStartDT: null };
   }
 
-  return Math.round(dead * 60000) / 60000;
+  return {
+    openingDead: Math.round(dead * 60000) / 60000,
+    prevTail: prevYm !== null && prevYmOf(ym) === prevYm ? tail : { prevLSA: false, prevStartDT: null }
+  };
+}
+
+export function openingDeadFor(ym: string, baseDeadHours: number, allMonths: MonthRecord[]): number {
+  return computePriorMonthContext(ym, baseDeadHours, allMonths).openingDead;
 }
 
 export function computeMonthFull(
@@ -505,10 +533,12 @@ export function computeMonthFull(
   baseDeadHours: number,
   retainHours: number,
   totalSalary: number,
-  allMonths: MonthRecord[]
+  allMonths: MonthRecord[],
+  precomputedPrior?: PriorMonthContext
 ): MonthComputed {
-  const base = computeMonth(dayRows, allMonths, true);
-  const openingDead = openingDeadFor(ym, baseDeadHours, allMonths);
+  const prior = precomputedPrior ?? computePriorMonthContext(ym, baseDeadHours, allMonths);
+  const base = computeMonth(dayRows, allMonths, false, 0, prior.prevTail);
+  const openingDead = prior.openingDead;
   let deadRemain = openingDead;
   let liveRemain = 0;
   let monthOT = 0;
@@ -574,11 +604,13 @@ export function balancesBeforeDate(
   dayRows: DayRow[],
   ym: string,
   baseDeadHours: number,
-  allMonths: MonthRecord[]
+  allMonths: MonthRecord[],
+  precomputedPrior?: PriorMonthContext
 ): BalancePair {
-  let dead = openingDeadFor(ym, baseDeadHours, allMonths);
+  const prior = precomputedPrior ?? computePriorMonthContext(ym, baseDeadHours, allMonths);
+  let dead = prior.openingDead;
   let live = 0;
-  const res = computeMonth(dayRows, allMonths, true);
+  const res = computeMonth(dayRows, allMonths, false, 0, prior.prevTail);
   for (const o of res) {
     if (o.r.date >= date) break;
     live += o.otH;

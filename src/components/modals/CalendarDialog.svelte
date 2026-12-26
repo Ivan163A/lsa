@@ -48,6 +48,8 @@
     <button type="button" onclick={() => (appStore.calDialogOpen = false)} aria-label={appStore.tr('關閉')}>✕</button>
   </div>
   <div id="cdBody">
-    <MonthCalendar />
+    {#if appStore.calDialogOpen}
+      <MonthCalendar />
+    {/if}
   </div>
 </dialog>

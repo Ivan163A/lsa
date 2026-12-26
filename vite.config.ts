@@ -53,6 +53,7 @@ function lsaServiceWorkerPlugin(): Plugin {
 
       const swSource = `const CACHE="lsa-${version}";
 const SHELL=${JSON.stringify(shell)};
+const isImmutable=(p)=>p.includes("/assets/")||/\\.(png|svg|ico|woff2?)$/i.test(p)||p.endsWith("/lunar.js");
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))));
   self.skipWaiting();
@@ -65,9 +66,29 @@ self.addEventListener("fetch",e=>{
   const url=new URL(e.request.url);
   // Only cache same-origin app shell & static assets. Never cache Supabase API/auth traffic.
   if(url.origin!==self.location.origin) return;
+  if(!url.search&&isImmutable(url.pathname)){
+    e.respondWith((async()=>{
+      const hit=await caches.match(e.request);
+      if(hit) return hit;
+      const ctrl=new AbortController();
+      const timer=setTimeout(()=>ctrl.abort(),5000);
+      try{
+        const r=await fetch(e.request,{signal:ctrl.signal});
+        if(!r.ok) throw new Error("HTTP "+r.status);
+        const copy=r.clone();
+        caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{});
+        return r;
+      }catch(_){
+        return Response.error();
+      }finally{
+        clearTimeout(timer);
+      }
+    })());
+    return;
+  }
   e.respondWith((async()=>{
     const ctrl=new AbortController();
-    const timer=setTimeout(()=>ctrl.abort(),5000);
+    const timer=setTimeout(()=>ctrl.abort(),3500);
     try{
       const r=await fetch(e.request,{signal:ctrl.signal});
       if(!r.ok) throw new Error("HTTP "+r.status);

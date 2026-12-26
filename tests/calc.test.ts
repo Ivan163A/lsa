@@ -6,6 +6,7 @@ import {
   cleanRow,
   computeMonth,
   computeMonthFull,
+  computePriorMonthContext,
   computeToPartFromInput,
   computeVlSummary,
   dayTakeHours,
@@ -181,6 +182,30 @@ describe('LSA, OT, deductions, and retainHours rules', () => {
     expect(openingDeadFor('2026-12', 10, novMonths)).toBe(14);
   });
 
+  it('computes 3-month prior context in one pass matching uncached computeMonthFull', () => {
+    const oct = daysInMonth('2026-10');
+    oct[30] = makeDay({ date: '2026-10-31', wd: 'Sat', in: '2000', out: '0900' }); // LSA, 13h -> OT 3h
+    const nov = daysInMonth('2026-11');
+    nov[0] = makeDay({ date: '2026-11-01', wd: 'Sun', in: '0730', out: '2100' }); // rolling 24h clamps effH to 1h (no LSA), OT 3.5h
+    nov[29] = makeDay({ date: '2026-11-30', wd: 'Mon', in: '2000', out: '0900' }); // LSA -> seeds 2026-12-01
+    const dec = daysInMonth('2026-12');
+    dec[0] = makeDay({ date: '2026-12-01', wd: 'Tue', in: '0730', out: '2100' }); // rolling 24h clamps effH to 1h
+
+    const priorMonths: MonthRecord[] = [
+      { month: '2026-10', rows: [...oct, { date: '_meta', retain: 1.5, u: 1 }] },
+      { month: '2026-11', rows: [...nov, { date: '_meta', retain: 2, u: 2 }] }
+    ];
+    const prior = computePriorMonthContext('2026-12', 5, priorMonths);
+    expect(prior.openingDead).toBe(8.5);
+    expect(prior.prevTail.prevLSA).toBe(true);
+
+    const withPrior = computeMonthFull(dec, '2026-12', 5, 0, 30000, priorMonths, prior);
+    const withoutPrior = computeMonthFull(dec, '2026-12', 5, 0, 30000, priorMonths);
+    expect(withPrior).toEqual(withoutPrior);
+    expect(withPrior.days[0].effH).toBe(1);
+    expect(withPrior.days[0].lsa).toBe(false);
+  });
+
   it('computes TO AM/PM from clock input with OT-day fallback and rejects >576m', () => {
     const okRes = computeToPartFromInput({ part: 'AM', in: '0730', out: '2106' }, '', '09:30');
     expect(okRes).toEqual({ ok: true, take: '2', nextIn: '0930', nextOut: undefined });
@@ -295,7 +320,8 @@ describe('CSV and I18N', () => {
       '已達積存上限（爆假）',
       '已留 1.5h → 下月死鐘',
       '已儲存到此裝置 ✓',
-      '餘額不足，欠 2 小時 10 分'
+      '餘額不足，欠 2 小時 10 分',
+      '離線模式，修改已暫存本機'
     ];
     for (const c of cases) {
       const out = translateText(c, 'en');

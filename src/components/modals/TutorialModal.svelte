@@ -3,7 +3,19 @@
 </script>
 
 {#if appStore.tutorialOpen}
-  <div id="tutorialOverlay" class="overlay-backdrop" role="dialog" aria-modal="true">
+  <div
+    id="tutorialOverlay"
+    class="overlay-backdrop"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) appStore.closeTutorial();
+    }}
+    onkeydown={(e) => {
+      if (e.key === 'Escape') appStore.closeTutorial();
+    }}
+  >
     <div class="tutorial-card">
       <h2>🍱 {appStore.tr('使用教學')}</h2>
       <div class="sub">{appStore.tr('第一次用？睇完就識，唔使登入都用得。')}</div>

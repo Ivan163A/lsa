@@ -96,6 +96,10 @@
     }
 
     const onTouchStart = (e: TouchEvent) => {
+      if (resetTimer) {
+        clearTimeout(resetTimer);
+        resetTimer = null;
+      }
       if (blocked(e) || e.touches.length !== 1) {
         sx = null;
         axis = null;
@@ -221,6 +225,10 @@
       const startScale = curScale;
       const startOp = curOp;
 
+      if (resetTimer) {
+        clearTimeout(resetTimer);
+        resetTimer = null;
+      }
       swipeBusy = true;
       swipeLive = true;
       swipeSettling = false;

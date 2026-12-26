@@ -93,6 +93,16 @@ export interface MonthComputed {
   lsa: LsaSummary;
 }
 
+export interface PriorMonthTail {
+  prevLSA: boolean;
+  prevStartDT: Date | null;
+}
+
+export interface PriorMonthContext {
+  openingDead: number;
+  prevTail: PriorMonthTail;
+}
+
 export interface OverseasPeriod {
   from: string;
   to: string;

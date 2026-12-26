@@ -8,6 +8,7 @@ import {
   cleanVlObj,
   cloudFieldTime,
   computeMonthFull,
+  computePriorMonthContext,
   computeToPartFromInput,
   computeVlSummary,
   currentMonthYM,
@@ -35,14 +36,19 @@ import {
   SETTINGS_COLS_FULL,
   THEME_META_COLORS,
   VALID_THEMES,
-  YMD_RE,
   YM_RE
 } from '../lib/constants';
 import { buildExportCSV, parseImportCSV, triggerCsvDownload } from '../lib/csv';
 import { translateText } from '../lib/i18n';
 import { getAlmanacInfo, loadLunar } from '../lib/lunar';
 import { lsDel, lsGet, lsKeys, lsSet } from '../lib/storage';
-import { authRedirectUrl, supabase } from '../lib/supabase';
+import {
+  authRedirectUrl,
+  getSupabaseSync,
+  hasStoredSupabaseSession,
+  isSupabaseConfigured,
+  loadSupabase
+} from '../lib/supabase';
 import type {
   AlmanacInfo,
   ComputedDay,
@@ -55,6 +61,7 @@ import type {
   MonthComputed,
   MonthRecord,
   PendingStash,
+  PriorMonthContext,
   StoredMonthRow,
   TabId,
   ThemeId,
@@ -113,7 +120,7 @@ export class AppStore {
   prevMonthsData = $state<MonthRecord[]>([]);
   prevLoaded = $state<boolean>(false);
   dirtyMonths = $state<Record<string, boolean>>({});
-  localBackupRev = $state<number>(0);
+  nonActiveBackupRev = $state<number>(0);
 
   currentUser = $state<User | null>(null);
   syncStatus = $state<string>('');
@@ -140,31 +147,25 @@ export class AppStore {
   lunarLoaded = $state<boolean>(false);
 
   // === Derived computations (single-pass, memoized by Svelte 5) ===
-  localBackupList = $derived.by((): MonthRecord[] => {
-    void this.localBackupRev;
-    const out: MonthRecord[] = [];
-    for (const k of lsKeys()) {
-      if (!k.startsWith('lsa_backup_') || !YM_RE.test(k.slice(11))) continue;
-      try {
-        const bk = JSON.parse(lsGet(k, 'null') || 'null') as Partial<MonthBackup> | null;
-        if (bk && Array.isArray(bk.rows)) {
-          out.push({
-            month: k.slice(11),
-            rows: [...bk.rows, { date: '_meta', retain: bk.retain || 0, u: bk.retainU || 0 }]
-          });
-        }
-      } catch {
-        // ignore corrupt local backup
-      }
-    }
-    return out;
+  nonActiveLocalList = $derived.by((): MonthRecord[] => {
+    void this.nonActiveBackupRev;
+    const active = this.activeMonth;
+    return Object.values(this._backupCache).filter((m) => m.month !== active);
   });
 
-  allMonths = $derived<MonthRecord[]>(
-    layerAllMonths(this.localBackupList, this.prevMonthsData, this.dirtyMonths)
+  nonActiveMonths = $derived<MonthRecord[]>(
+    layerAllMonths(
+      this.nonActiveLocalList,
+      this.prevMonthsData.filter((m) => m.month !== this.activeMonth),
+      this.dirtyMonths
+    )
   );
 
-  mergedAllRows = $derived<DayRow[]>(mergeAllMonthRows(this.allMonths, this.rows));
+  priorContext = $derived<PriorMonthContext>(
+    computePriorMonthContext(this.activeMonth, this.deadHours, this.nonActiveMonths)
+  );
+
+  mergedAllRows = $derived<DayRow[]>(mergeAllMonthRows(this.nonActiveMonths, this.rows));
 
   monthComputed = $derived<MonthComputed>(
     computeMonthFull(
@@ -173,7 +174,8 @@ export class AppStore {
       this.deadHours,
       this.retainHours,
       this.totalSalary,
-      this.allMonths
+      this.nonActiveMonths,
+      this.priorContext
     )
   );
 
@@ -218,6 +220,8 @@ export class AppStore {
 
   // === Internal non-reactive sync coordination ===
   private _initialized = false;
+  private _authInitPromise: Promise<void> | null = null;
+  private _backupCache: Record<string, MonthRecord> = Object.create(null);
   private _buildSeq = 0;
   private _manualSignOut = false;
   private _saveEditGen = 0;
@@ -248,6 +252,27 @@ export class AppStore {
   private _clearMonthOpener: HTMLElement | null = null;
   private _windowCleanup: Array<() => void> = [];
 
+  private hydrateBackupCache(): void {
+    const cache: Record<string, MonthRecord> = Object.create(null);
+    for (const k of lsKeys()) {
+      if (!k.startsWith('lsa_backup_') || !YM_RE.test(k.slice(11))) continue;
+      const ym = k.slice(11);
+      try {
+        const bk = JSON.parse(lsGet(k, 'null') || 'null') as Partial<MonthBackup> | null;
+        if (bk && Array.isArray(bk.rows)) {
+          cache[ym] = {
+            month: ym,
+            rows: [...bk.rows, { date: '_meta', retain: bk.retain || 0, u: bk.retainU || 0 }]
+          };
+        }
+      } catch {
+        // ignore corrupt local backup
+      }
+    }
+    this._backupCache = cache;
+    this.nonActiveBackupRev++;
+  }
+
   tr(text: string): string {
     return translateText(text, this.lang);
   }
@@ -258,6 +283,7 @@ export class AppStore {
 
     this.applyThemeToDom(this.theme);
     this.applyLangToDom(this.lang);
+    this.hydrateBackupCache();
 
     const now = new Date();
     const ym = currentMonthYM(now);
@@ -297,20 +323,44 @@ export class AppStore {
       this.ensureRealtimeChannel();
       this.refreshCloud();
     };
+    const onOffline = () => {
+      if (this.currentUser) {
+        this.syncStatus = '離線模式，修改已暫存本機';
+      }
+    };
     const onDocClick = () => {
       this.themeMenuOpen = false;
       this.csvMenuOpen = false;
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && this.clearMonthYm !== null) {
+      if (e.key === 'Escape') {
+        if (this.clearMonthYm !== null) {
+          e.preventDefault();
+          this.cancelClearMonth();
+        } else if (this.themeMenuOpen || this.csvMenuOpen) {
+          this.themeMenuOpen = false;
+          this.csvMenuOpen = false;
+        }
+        return;
+      }
+      if (
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey
+      ) {
+        if (document.querySelector('dialog[open]') || document.querySelector('.overlay-backdrop')) return;
+        const active = document.activeElement;
+        if (active && active.closest('input, textarea, select, [contenteditable]')) return;
         e.preventDefault();
-        this.cancelClearMonth();
+        void this.stepDay(e.key === 'ArrowLeft' ? -1 : 1);
       }
     };
 
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('focus', onFocus);
     window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
     document.addEventListener('click', onDocClick);
     document.addEventListener('keydown', onKeyDown);
 
@@ -318,6 +368,7 @@ export class AppStore {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
       document.removeEventListener('click', onDocClick);
       document.removeEventListener('keydown', onKeyDown);
     });
@@ -330,7 +381,9 @@ export class AppStore {
       }, 500);
     }
 
-    void this.initAuth();
+    if (isSupabaseConfigured && hasStoredSupabaseSession()) {
+      void this.ensureAuthInitialized();
+    }
   }
 
   destroy(): void {
@@ -358,8 +411,9 @@ export class AppStore {
     if (this._saveMarkInterval) clearInterval(this._saveMarkInterval);
     if (this._setupTimer) clearInterval(this._setupTimer);
     if (this._authUnsub) this._authUnsub();
-    if (this._channel && supabase) {
-      void supabase.removeChannel(this._channel);
+    const sb = getSupabaseSync();
+    if (this._channel && sb) {
+      void sb.removeChannel(this._channel);
       this._channel = null;
     }
     this._windowCleanup.forEach((fn) => fn());
@@ -372,6 +426,8 @@ export class AppStore {
     document.body.dataset.theme = t;
     const tc = document.querySelector('meta[name="theme-color"]');
     if (tc) tc.setAttribute('content', THEME_META_COLORS[t] || '#2563eb');
+    const sbMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (sbMeta) sbMeta.setAttribute('content', t === 'iosdark' ? 'black-translucent' : 'default');
   }
 
   setTheme(t: ThemeId): void {
@@ -492,7 +548,10 @@ export class AppStore {
       at: Date.now()
     };
     lsSet(`lsa_backup_${ym}`, JSON.stringify(payload));
-    this.localBackupRev++;
+    this._backupCache[ym] = {
+      month: ym,
+      rows: [...payload.rows, { date: '_meta', retain: payload.retain, u: payload.retainU }]
+    };
   }
 
   private applyLocalBackup(ym: string): void {
@@ -546,7 +605,8 @@ export class AppStore {
       return;
     }
 
-    if (this.activeMonth && this.activeMonth !== ym && this.dirtyMonths[this.activeMonth] && this.currentUser) {
+    const monthChanged = this.activeMonth !== ym;
+    if (this.activeMonth && monthChanged && this.dirtyMonths[this.activeMonth] && this.currentUser) {
       const prevUid = this.currentUser.id;
       const prevYm = this.activeMonth;
       if (this._saveTimer) {
@@ -563,6 +623,9 @@ export class AppStore {
     this.retainHours = 0;
     this.retainU = 0;
     this.applyLocalBackup(ym);
+    if (monthChanged) {
+      this.nonActiveBackupRev++;
+    }
 
     const today = todayYMD();
     this.todayStr = today;
@@ -738,7 +801,7 @@ export class AppStore {
 
   openTOFull(date: string): void {
     this.toFullDate = date;
-    const b = balancesBeforeDate(date, this.rows, this.activeMonth, this.deadHours, this.allMonths);
+    const b = balancesBeforeDate(date, this.rows, this.activeMonth, this.deadHours, this.nonActiveMonths, this.priorContext);
     const tot = b.dead + b.live;
     if (tot < CFG.standardDay) {
       const sh = Math.round((CFG.standardDay - tot) * 60);
@@ -756,7 +819,7 @@ export class AppStore {
   confirmTOFull(mode: 'dead' | 'live'): void {
     const date = this.toFullDate;
     if (!date) return;
-    const b = balancesBeforeDate(date, this.rows, this.activeMonth, this.deadHours, this.allMonths);
+    const b = balancesBeforeDate(date, this.rows, this.activeMonth, this.deadHours, this.nonActiveMonths, this.priorContext);
     const tot = Math.round((b.dead + b.live) * 100) / 100;
     if (tot < CFG.standardDay) {
       const sh = Math.round((CFG.standardDay - tot) * 60);
@@ -1103,11 +1166,17 @@ export class AppStore {
 
   // === Auth ===
   async signInGitHub(): Promise<void> {
-    if (!supabase) {
+    if (!isSupabaseConfigured) {
       alert(this.tr('未設定 Supabase：請先填入 SUPABASE_URL 同 SUPABASE_ANON_KEY'));
       return;
     }
-    const { error } = await supabase.auth.signInWithOAuth({
+    await this.ensureAuthInitialized();
+    const sb = await loadSupabase();
+    if (!sb) {
+      alert(this.tr('未設定 Supabase：請先填入 SUPABASE_URL 同 SUPABASE_ANON_KEY'));
+      return;
+    }
+    const { error } = await sb.auth.signInWithOAuth({
       provider: 'github',
       options: { redirectTo: authRedirectUrl() }
     });
@@ -1115,7 +1184,7 @@ export class AppStore {
   }
 
   async signUpEmail(email: string, password: string): Promise<void> {
-    if (!supabase) {
+    if (!isSupabaseConfigured) {
       alert(this.tr('未設定 Supabase'));
       return;
     }
@@ -1124,7 +1193,13 @@ export class AppStore {
       alert(this.tr('請輸入電郵同最少 6 位密碼'));
       return;
     }
-    const { data, error } = await supabase.auth.signUp({
+    await this.ensureAuthInitialized();
+    const sb = await loadSupabase();
+    if (!sb) {
+      alert(this.tr('未設定 Supabase'));
+      return;
+    }
+    const { data, error } = await sb.auth.signUp({
       email: em,
       password,
       options: { emailRedirectTo: authRedirectUrl() }
@@ -1137,7 +1212,7 @@ export class AppStore {
   }
 
   async signInEmail(email: string, password: string): Promise<void> {
-    if (!supabase) {
+    if (!isSupabaseConfigured) {
       alert(this.tr('未設定 Supabase'));
       return;
     }
@@ -1146,7 +1221,13 @@ export class AppStore {
       alert(this.tr('請輸入電郵同密碼'));
       return;
     }
-    const { error } = await supabase.auth.signInWithPassword({ email: em, password });
+    await this.ensureAuthInitialized();
+    const sb = await loadSupabase();
+    if (!sb) {
+      alert(this.tr('未設定 Supabase'));
+      return;
+    }
+    const { error } = await sb.auth.signInWithPassword({ email: em, password });
     if (error) alert(this.tr(`登入失敗：${error.message}`));
   }
 
@@ -1216,7 +1297,8 @@ export class AppStore {
     }
     this._manualSignOut = true;
     try {
-      if (supabase) await supabase.auth.signOut();
+      const sb = getSupabaseSync();
+      if (sb) await sb.auth.signOut();
     } finally {
       setTimeout(() => {
         this._manualSignOut = false;
@@ -1224,9 +1306,21 @@ export class AppStore {
     }
   }
 
+  ensureAuthInitialized(): Promise<void> {
+    if (!isSupabaseConfigured) return Promise.resolve();
+    if (!this._authInitPromise) {
+      this._authInitPromise = this.initAuth();
+    }
+    return this._authInitPromise;
+  }
+
   private async initAuth(): Promise<void> {
-    if (!supabase) return;
-    const { data } = await supabase.auth.getSession();
+    const sb = await loadSupabase();
+    if (!sb) {
+      this._authInitPromise = null;
+      return;
+    }
+    const { data } = await sb.auth.getSession();
     this.currentUser = data.session ? data.session.user : null;
     if (this.currentUser) {
       const restored = this.restorePendingForUser(this.currentUser.id);
@@ -1243,7 +1337,7 @@ export class AppStore {
       }
     }
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
       const newUser = session ? session.user : null;
       const prevId = this.currentUser?.id;
       const changed = newUser?.id !== prevId;
@@ -1272,8 +1366,8 @@ export class AppStore {
         this.prevMonthsData = [];
         this.prevLoaded = false;
 
-        if (this._channel && supabase) {
-          void supabase.removeChannel(this._channel);
+        if (this._channel) {
+          void sb.removeChannel(this._channel);
           this._channel = null;
         }
 
@@ -1300,6 +1394,7 @@ export class AppStore {
               lsDel(k);
             }
           }
+          this._backupCache = Object.create(null);
           this.deadHours = 0;
           this.totalSalary = 0;
           this.retainHours = 0;
@@ -1316,7 +1411,7 @@ export class AppStore {
           this.setupDone = false;
           this.setupUnlocked = false;
           this.rows = daysInMonth(this.activeMonth);
-          this.localBackupRev++;
+          this.nonActiveBackupRev++;
         }
       }
 
@@ -1403,6 +1498,10 @@ export class AppStore {
             // ignore
           }
           lsSet(`lsa_backup_${ym}`, JSON.stringify(out));
+          this._backupCache[ym] = {
+            month: ym,
+            rows: [...out.rows, { date: '_meta', retain: out.retain || 0, u: out.retainU || 0 }]
+          };
           if (ym === this.activeMonth) {
             const base = daysInMonth(ym);
             const map = Object.fromEntries(out.rows.map((r) => [r.date, r]));
@@ -1411,7 +1510,7 @@ export class AppStore {
             this.retainU = isFinite(out.retainU) && out.retainU > 0 ? Math.floor(out.retainU) : 0;
           }
         }
-        this.localBackupRev++;
+        this.nonActiveBackupRev++;
       }
 
       const nextDirty: Record<string, boolean> = { ...this.dirtyMonths };
@@ -1482,9 +1581,10 @@ export class AppStore {
 
   // === Cloud sync: Settings ===
   private async readSettingsRow(uid: string) {
-    if (!supabase) return { data: null, error: null, legacy: false };
+    const sb = getSupabaseSync();
+    if (!sb) return { data: null, error: null, legacy: false };
     if (!this._settingsColsMissing) {
-      const full = await supabase
+      const full = await sb
         .from('lsa_settings')
         .select(SETTINGS_COLS_FULL)
         .eq('user_id', uid)
@@ -1494,7 +1594,7 @@ export class AppStore {
       }
       this._settingsColsMissing = true;
     }
-    const base = await supabase
+    const base = await sb
       .from('lsa_settings')
       .select(SETTINGS_COLS_BASE)
       .eq('user_id', uid)
@@ -1510,7 +1610,8 @@ export class AppStore {
     sU: number,
     legacy: boolean
   ) {
-    if (!supabase) return { error: new Error('no client') };
+    const sb = getSupabaseSync();
+    if (!sb) return { error: new Error('no client') };
     const row: Record<string, unknown> = {
       user_id: uid,
       dead_hours: dead,
@@ -1522,18 +1623,18 @@ export class AppStore {
       row.dead_u = dU;
       row.salary_u = sU;
     }
-    let res = await supabase.from('lsa_settings').upsert(row, { onConflict: 'user_id' });
+    let res = await sb.from('lsa_settings').upsert(row, { onConflict: 'user_id' });
     if (!useLegacy && res.error && isMissingColumnError(res.error)) {
       this._settingsColsMissing = true;
       delete row.dead_u;
       delete row.salary_u;
-      res = await supabase.from('lsa_settings').upsert(row, { onConflict: 'user_id' });
+      res = await sb.from('lsa_settings').upsert(row, { onConflict: 'user_id' });
     }
     return res;
   }
 
   async saveSettingsToCloud(): Promise<boolean> {
-    if (!supabase || !this.currentUser) return false;
+    if (!getSupabaseSync() || !this.currentUser) return false;
     if (this._settingsSaveRunning) {
       this._settingsSaveQueued = true;
       return new Promise((resolve) => this._settingsSaveWaiters.push(resolve));
@@ -1674,7 +1775,7 @@ export class AppStore {
   }
 
   async loadDeadFromCloud(): Promise<void> {
-    if (!supabase || !this.currentUser) return;
+    if (!getSupabaseSync() || !this.currentUser) return;
     const uid = this.currentUser.id;
     const got = await this.readSettingsRow(uid);
     if (!this.currentUser || this.currentUser.id !== uid || got.error) return;
@@ -1733,7 +1834,8 @@ export class AppStore {
 
   // === Cloud sync: Prefs (_prefs month: VL + Child DOB) ===
   async savePrefsToCloud(): Promise<boolean> {
-    if (!supabase || !this.currentUser) return false;
+    const sb = getSupabaseSync();
+    if (!sb || !this.currentUser) return false;
     if (this._prefsSaveRunning) {
       this._prefsSaveQueued = true;
       return new Promise((resolve) => this._prefsSaveWaiters.push(resolve));
@@ -1758,7 +1860,7 @@ export class AppStore {
         let err: { message?: string } | null = null;
 
         try {
-          const { data, error } = await supabase
+          const { data, error } = await sb
             .from('lsa_months')
             .select('rows,updated_at')
             .eq('user_id', uid)
@@ -1795,7 +1897,7 @@ export class AppStore {
           }
           if (!err) {
             this._lastSelfWriteAt = Date.now();
-            const res = await supabase.from('lsa_months').upsert(
+            const res = await sb.from('lsa_months').upsert(
               {
                 user_id: uid,
                 month: '_prefs',
@@ -1875,9 +1977,10 @@ export class AppStore {
   }
 
   async loadPrefsFromCloud(): Promise<void> {
-    if (!supabase || !this.currentUser) return;
+    const sb = getSupabaseSync();
+    if (!sb || !this.currentUser) return;
     const uid = this.currentUser.id;
-    const { data, error } = await supabase
+    const { data, error } = await sb
       .from('lsa_months')
       .select('rows,updated_at')
       .eq('user_id', uid)
@@ -1949,9 +2052,10 @@ export class AppStore {
 
   // === Cloud sync: Months & Days ===
   async loadPrevMonths(): Promise<void> {
-    if (!supabase || !this.currentUser) return;
+    const sb = getSupabaseSync();
+    if (!sb || !this.currentUser) return;
     const uid = this.currentUser.id;
-    const { data, error } = await supabase.from('lsa_months').select('month,rows').eq('user_id', uid);
+    const { data, error } = await sb.from('lsa_months').select('month,rows').eq('user_id', uid);
     if (!this.currentUser || this.currentUser.id !== uid || error || !Array.isArray(data)) return;
 
     const monthRows = data.filter((m): m is MonthRecord => !!m && YM_RE.test(String(m.month)));
@@ -1965,7 +2069,7 @@ export class AppStore {
     if (this._missingUploadedFor !== uid) {
       this._missingUploadedFor = uid;
       const have = new Set(monthRows.map((m) => m.month));
-      const missing = this.localBackupList.filter(
+      const missing = Object.values(this._backupCache).filter(
         (m) =>
           YM_RE.test(m.month) &&
           !have.has(m.month) &&
@@ -1973,7 +2077,7 @@ export class AppStore {
       );
       for (const m of missing) {
         if (!this.currentUser || this.currentUser.id !== uid) return;
-        await supabase
+        await sb
           .from('lsa_months')
           .upsert(
             { user_id: uid, month: m.month, rows: m.rows, updated_at: new Date().toISOString() },
@@ -1988,10 +2092,11 @@ export class AppStore {
   }
 
   async loadDaysFromCloud(ym: string): Promise<void> {
-    if (!supabase || !this.currentUser || !ym) return;
+    const sb = getSupabaseSync();
+    if (!sb || !this.currentUser || !ym) return;
     const uid = this.currentUser.id;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('lsa_days')
         .select('date,row,u')
         .eq('user_id', uid)
@@ -2027,11 +2132,12 @@ export class AppStore {
   }
 
   async loadFromCloud(): Promise<void> {
-    if (!supabase || !this.currentUser) return;
+    const sb = getSupabaseSync();
+    if (!sb || !this.currentUser) return;
     const uid = this.currentUser.id;
     const ym = this.activeMonth;
     this.syncStatus = '載入雲端資料中…';
-    const { data, error } = await supabase
+    const { data, error } = await sb
       .from('lsa_months')
       .select('rows,updated_at')
       .eq('user_id', uid)
@@ -2109,7 +2215,7 @@ export class AppStore {
   }
 
   scheduleSave(): void {
-    if (!supabase || !this.currentUser) {
+    if (!isSupabaseConfigured || !this.currentUser) {
       this.syncStatus = '未登入，修改只存本機';
       return;
     }
@@ -2127,7 +2233,8 @@ export class AppStore {
   }
 
   private async _performSaveToCloud(ym: string): Promise<boolean> {
-    if (!supabase || !this.currentUser) return false;
+    const sb = getSupabaseSync();
+    if (!sb || !this.currentUser) return false;
     const uid = this.currentUser.id;
     const isCurrent = ym === this.activeMonth;
     const startGen = isCurrent ? this._saveEditGen : -1;
@@ -2163,7 +2270,7 @@ export class AppStore {
     let readErr: { message?: string } | null = null;
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from('lsa_months')
         .select('rows,updated_at')
         .eq('user_id', uid)
@@ -2205,7 +2312,7 @@ export class AppStore {
     let error: { message?: string } | null = null;
     this._lastSelfWriteAt = Date.now();
     try {
-      const res = await supabase.from('lsa_months').upsert(
+      const res = await sb.from('lsa_months').upsert(
         {
           user_id: uid,
           month: ym,
@@ -2261,7 +2368,7 @@ export class AppStore {
         }));
         if (dayRows.length > 0) {
           this._lastSelfWriteAt = Date.now();
-          const dRes = await supabase.from('lsa_days').upsert(dayRows, { onConflict: 'user_id,date' });
+          const dRes = await sb.from('lsa_days').upsert(dayRows, { onConflict: 'user_id,date' });
           if (!dRes.error) {
             this._lastSelfWriteAt = Date.now();
             for (const r of changed) this._syncedDaySigs[r.date] = daySigKey(r);
@@ -2289,7 +2396,7 @@ export class AppStore {
   }
 
   saveToCloud(ymArg?: string): Promise<boolean> {
-    if (!supabase || !this.currentUser) return Promise.resolve(false);
+    if (!getSupabaseSync() || !this.currentUser) return Promise.resolve(false);
     const ym = ymArg || this.activeMonth;
     const uid = this.currentUser.id;
     return new Promise((resolve) => {
@@ -2384,10 +2491,11 @@ export class AppStore {
   }
 
   private ensureRealtimeChannel(): void {
-    if (!supabase || !this.currentUser || this._channel) return;
+    const sb = getSupabaseSync();
+    if (!sb || !this.currentUser || this._channel) return;
     try {
       const uid = this.currentUser.id;
-      this._channel = supabase
+      this._channel = sb
         .channel('lsa-sync')
         .on(
           'postgres_changes',

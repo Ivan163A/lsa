@@ -23,6 +23,8 @@
     document.body.dataset.theme=t;
     var tc=document.querySelector('meta[name="theme-color"]');
     if(tc) tc.setAttribute("content",colors[t]);
+    var sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if(sb) sb.setAttribute("content",t==="iosdark"?"black-translucent":"default");
     var l=localStorage.getItem("lsa_lang");
     if(l==="en"){document.documentElement.lang="en";document.title="🍱 Calculator";}
   }catch(e){}

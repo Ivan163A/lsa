@@ -1,10 +1,15 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { YM_RE } from '../lib/constants';
-  import { supabase } from '../lib/supabase';
+  import { isSupabaseConfigured } from '../lib/supabase';
   import { appStore } from '../stores/app.svelte';
 
   let email = $state('');
   let password = $state('');
+
+  onMount(() => {
+    if (isSupabaseConfigured) void appStore.ensureAuthInitialized();
+  });
 
   const isStandalone = $derived(
     typeof window !== 'undefined' &&
@@ -13,7 +18,7 @@
   );
 
   const authText = $derived.by(() => {
-    if (!supabase) return appStore.tr('未設定 Supabase（見 README.md），而家係離線模式。');
+    if (!isSupabaseConfigured) return appStore.tr('未設定 Supabase（見 README.md），而家係離線模式。');
     if (appStore.currentUser) {
       return appStore.tr(`已登入：${appStore.currentUser.email || appStore.currentUser.id}，資料會自動同步。`);
     }
@@ -30,7 +35,7 @@
     {/if}
   </div>
 
-  {#if !appStore.currentUser && supabase}
+  {#if !appStore.currentUser && isSupabaseConfigured}
     <div id="authForm" style="margin-top:14px">
       <div class="toolbar wrap-row">
         <input
