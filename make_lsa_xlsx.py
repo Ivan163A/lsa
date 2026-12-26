@@ -226,5 +226,5 @@ def build_workbook(out_path: Path) -> None:
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "LSA離線計算機.xlsx"
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "public" / "LSA離線計算機.xlsx"
     build_workbook(target)
