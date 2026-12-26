@@ -1012,8 +1012,8 @@ footer {
 
 .bd-grid {
   display: grid;
-  grid-template-columns: 60px 1fr 60px;
-  gap: 8px;
+  grid-template-columns: 96px minmax(0, 1fr) 96px;
+  gap: 10px;
   align-items: start;
 }
 
@@ -1071,22 +1071,44 @@ footer {
 .yiji-col {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  font-size: 9px;
-  line-height: 1.25;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.35;
   text-align: left;
-  max-height: 132px;
-  overflow: hidden;
 }
 
 .yiji-col b {
-  font-size: 11px;
-  margin-bottom: 2px;
+  font-size: 12px;
+  line-height: 1.2;
+  padding-bottom: 2px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid currentColor;
+  display: inline-block;
+  align-self: flex-start;
+}
+
+.yiji-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  align-content: flex-start;
+}
+
+.yiji-list span {
+  white-space: nowrap;
 }
 
 #bdJi {
   text-align: right;
   align-items: flex-end;
+}
+
+#bdJi b {
+  align-self: flex-end;
+}
+
+#bdJi .yiji-list {
+  justify-content: flex-end;
 }
 
 body.vl-mode #bigDate,
@@ -1519,12 +1541,24 @@ dialog.lsa-dialog[open] {
     padding: 10px 2px 8px;
   }
   .bd-grid {
-    grid-template-columns: 50px 1fr 50px;
+    grid-template-columns: 68px minmax(0, 1fr) 68px;
     gap: 6px;
   }
   .bd-top {
-    font-size: 12.5px;
-    letter-spacing: 0.04em;
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    gap: 4px;
+  }
+  .yiji-col {
+    font-size: 9.5px;
+    line-height: 1.3;
+  }
+  .yiji-col b {
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+  .yiji-list {
+    gap: 2px 4px;
   }
   .bd-day {
     font-size: 60px;
@@ -1582,6 +1616,20 @@ dialog.lsa-dialog[open] {
     display: block;
     padding-top: 12px;
     animation: sheetUp 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+}
+
+@media (max-width: 360px) {
+  .bd-grid {
+    grid-template-columns: 60px minmax(0, 1fr) 60px;
+    gap: 5px;
+  }
+  .bd-top {
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+  }
+  .yiji-col {
+    font-size: 9px;
   }
 }
 

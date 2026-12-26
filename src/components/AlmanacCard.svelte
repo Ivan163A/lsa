@@ -45,9 +45,11 @@
     <div id="bdYi" class="yiji-col">
       {#if appStore.almanac}
         <b>宜</b>
-        {#each appStore.almanac.yi as item, idx (`yi-${idx}`)}
-          <span>{item}</span>
-        {/each}
+        <div class="yiji-list">
+          {#each appStore.almanac.yi as item, idx (`yi-${idx}`)}
+            <span>{item}</span>
+          {/each}
+        </div>
       {/if}
     </div>
 
@@ -69,9 +71,11 @@
     <div id="bdJi" class="yiji-col">
       {#if appStore.almanac}
         <b>忌</b>
-        {#each appStore.almanac.ji as item, idx (`ji-${idx}`)}
-          <span>{item}</span>
-        {/each}
+        <div class="yiji-list">
+          {#each appStore.almanac.ji as item, idx (`ji-${idx}`)}
+            <span>{item}</span>
+          {/each}
+        </div>
       {/if}
     </div>
   </div>
