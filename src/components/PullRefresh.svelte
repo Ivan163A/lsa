@@ -92,4 +92,4 @@
   });
 </script>
 
-<div id="pullMark" class:show>{appStore.tr(text)}</div>
+<div id="pullMark" class={{ show }}>{appStore.tr(text)}</div>

@@ -32,8 +32,7 @@
         <span id="themeMenu" role="menu">
           {#each THEMES as th (th.id)}
             <button
-              class="theme-dot"
-              class:active={appStore.theme === th.id}
+              class={['theme-dot', { active: appStore.theme === th.id }]}
               data-theme-btn={th.id}
               style="--dot:{th.dot}"
               onclick={(e) => {

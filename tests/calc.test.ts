@@ -76,6 +76,8 @@ describe('time parsing and XSS sanitization', () => {
       overseas: 1,
       u: 12345
     });
+    expect(cleanRow({ take: '0' }).take).toBe('');
+    expect(cleanRow({ take: '-3' }).take).toBe('');
   });
 
   it('escapes HTML special chars', () => {
@@ -291,7 +293,9 @@ describe('CSV and I18N', () => {
       '距爆假 100 天（2027-04-04） · 已排未放 2 天',
       '海外課程不累積：5 日',
       '已達積存上限（爆假）',
-      '已留 1.5h → 下月死鐘'
+      '已留 1.5h → 下月死鐘',
+      '已儲存到此裝置 ✓',
+      '餘額不足，欠 2 小時 10 分'
     ];
     for (const c of cases) {
       const out = translateText(c, 'en');

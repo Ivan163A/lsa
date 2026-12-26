@@ -9,9 +9,19 @@
   let lastToKey = $state('');
 
   const day = $derived(appStore.selectedDay);
+  const r = $derived(day?.r ?? null);
+  const isToday = $derived(r ? r.date === appStore.todayStr : false);
+  const isWorkActive = $derived(
+    r ? !r.type || r.type === 'work' || (r.type === 'TO' && !!(r.in || r.out)) : false
+  );
+  const customIn = $derived(
+    r && r.in && ![730, 830].includes(parseInt(r.in, 10)) ? r.in : ''
+  );
+  const takeNum = $derived(
+    r && r.take ? Math.round(parseFloat(r.take) * 10000) / 10000 : ''
+  );
 
   $effect(() => {
-    const r = day?.r;
     const key = r ? `${r.date}|${r.type}|${r.part}|${r.take}` : '';
     if (key !== lastToKey) {
       lastToKey = key;
@@ -33,18 +43,9 @@
 </script>
 
 <div class="days" id="tbody">
-  {#if day}
-    {@const r = day.r}
-    {@const isToday = r.date === appStore.todayStr}
-    {@const isWorkActive = !r.type || r.type === 'work' || (r.type === 'TO' && !!(r.in || r.out))}
-    {@const customIn = r.in && ![730, 830].includes(parseInt(r.in, 10)) ? r.in : ''}
-    {@const takeNum = r.take ? Math.round(parseFloat(r.take) * 10000) / 10000 : ''}
-
+  {#if day && r}
     <div
-      class="day"
-      class:off={day.startDT === null}
-      class:warn={day.overLimit}
-      class:today={isToday}
+      class={['day', { off: day.startDT === null, warn: day.overLimit, today: isToday }]}
       id="todayCard"
     >
       <div class="day-head">
@@ -73,11 +74,11 @@
       </div>
 
       <div class="type-row">
-        <button class:active={isWorkActive} onclick={() => appStore.setDayType(r.date, 'work')}>
+        <button class={{ active: isWorkActive }} onclick={() => appStore.setDayType(r.date, 'work')}>
           {r.type === 'TO' && (r.in || r.out) ? appStore.tr('上班＋TO') : appStore.tr('上班日')}
         </button>
         <button
-          class:active={(r.type && r.type !== 'work') || appStore.leaveOpen}
+          class={{ active: (r.type && r.type !== 'work') || appStore.leaveOpen }}
           onclick={() => appStore.toggleLeave()}
         >
           {appStore.tr('放假 ▾')}
@@ -88,19 +89,19 @@
         <div class="leave-panel">
           <div class="scroll-row">
             <button
-              class:active={appStore.leaveType === 'TO' || r.type === 'TO'}
+              class={{ active: appStore.leaveType === 'TO' || r.type === 'TO' }}
               onclick={() => appStore.chooseLeaveType(r.date, 'TO')}
             >TO</button>
             <button
-              class:active={appStore.leaveType === 'MT' || r.type === 'MT'}
+              class={{ active: appStore.leaveType === 'MT' || r.type === 'MT' }}
               onclick={() => appStore.chooseLeaveType(r.date, 'MT')}
             >✚ MT</button>
             <button
-              class:active={appStore.leaveType === 'VL' || r.type === 'VL'}
+              class={{ active: appStore.leaveType === 'VL' || r.type === 'VL' }}
               onclick={() => appStore.chooseLeaveType(r.date, 'VL')}
             >🏖 VL</button>
             <button
-              class:active={appStore.leaveType === 'CC' || r.type === 'CC'}
+              class={{ active: appStore.leaveType === 'CC' || r.type === 'CC' }}
               onclick={() => appStore.chooseLeaveType(r.date, 'CC')}
             >{appStore.tr('👶 育兒假')}</button>
           </div>
@@ -108,15 +109,15 @@
           {#if appStore.leaveType === 'TO' || (!appStore.leaveType && r.type === 'TO')}
             <div class="scroll-row" style="margin-top:8px">
               <button
-                class:active={r.type === 'TO' && r.part === 'AM'}
+                class={{ active: r.type === 'TO' && r.part === 'AM' }}
                 onclick={() => appStore.setLeave(r.date, 'TO', 'AM')}
               >TO AM</button>
               <button
-                class:active={r.type === 'TO' && r.part === 'PM'}
+                class={{ active: r.type === 'TO' && r.part === 'PM' }}
                 onclick={() => appStore.setLeave(r.date, 'TO', 'PM')}
               >TO PM</button>
               <button
-                class:active={r.type === 'TO' && !r.part}
+                class={{ active: r.type === 'TO' && !r.part }}
                 onclick={() => appStore.openTOFull(r.date)}
               >{appStore.tr('TO 全日')}</button>
             </div>
@@ -125,11 +126,11 @@
           {#if appStore.leaveType === 'MT' || (!appStore.leaveType && r.type === 'MT')}
             <div class="scroll-row" style="margin-top:8px">
               <button
-                class:active={r.type === 'MT' && r.part === 'AM'}
+                class={{ active: r.type === 'MT' && r.part === 'AM' }}
                 onclick={() => appStore.setLeave(r.date, 'MT', 'AM')}
               >✚ MT AM</button>
               <button
-                class:active={r.type === 'MT' && r.part === 'PM'}
+                class={{ active: r.type === 'MT' && r.part === 'PM' }}
                 onclick={() => appStore.setLeave(r.date, 'MT', 'PM')}
               >✚ MT PM</button>
               <input
@@ -185,7 +186,7 @@
         <div class="scroll-row">
           {#each [730, 830] as v (v)}
             <button
-              class:active={parseInt(r.in, 10) === v}
+              class={{ active: parseInt(r.in, 10) === v }}
               onclick={() => appStore.setStart(r.date, String(v))}
             >
               {String(Math.floor(v / 100)).padStart(2, '0')}:{String(v % 100).padStart(2, '0')}
@@ -194,7 +195,10 @@
           <input
             inputmode="numeric"
             value={customIn}
-            onchange={(e) => appStore.editTime(r.date, 'in', e.currentTarget.value)}
+            onchange={(e) => {
+              appStore.editTime(r.date, 'in', e.currentTarget.value);
+              e.currentTarget.value = customIn;
+            }}
             placeholder={appStore.tr('自訂 730')}
           />
         </div>
@@ -205,7 +209,7 @@
         <div class="scroll-row">
           {#each [1806, 2036, 2106] as v (v)}
             <button
-              class:active={parseInt(r.out, 10) === v}
+              class={{ active: parseInt(r.out, 10) === v }}
               onclick={() => appStore.setEnd(r.date, String(v))}
             >
               {String(Math.floor(v / 100)).padStart(2, '0')}:{String(v % 100).padStart(2, '0')}
@@ -214,7 +218,10 @@
           <input
             inputmode="numeric"
             value={r.out || ''}
-            onchange={(e) => appStore.editTime(r.date, 'out', e.currentTarget.value)}
+            onchange={(e) => {
+              appStore.editTime(r.date, 'out', e.currentTarget.value);
+              e.currentTarget.value = r?.out || '';
+            }}
             placeholder={appStore.tr('自訂 2106')}
           />
         </div>
@@ -245,7 +252,10 @@
               step="0.5"
               inputmode="decimal"
               value={takeNum}
-              onchange={(e) => appStore.setTake(r.date, e.currentTarget.value)}
+              onchange={(e) => {
+                appStore.setTake(r.date, e.currentTarget.value);
+                e.currentTarget.value = takeNum === '' ? '' : String(takeNum);
+              }}
               placeholder="0"
             />
           </label>

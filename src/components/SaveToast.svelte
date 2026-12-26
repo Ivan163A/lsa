@@ -21,12 +21,27 @@
 
   onMount(() => {
     updateCorners();
+    const bar = document.getElementById('mobileBar');
+    let ro: ResizeObserver | null = null;
+    if (bar && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => updateCorners());
+      ro.observe(bar);
+    }
     window.addEventListener('scroll', updateCorners, { passive: true });
     window.addEventListener('resize', updateCorners);
     return () => {
+      ro?.disconnect();
       window.removeEventListener('scroll', updateCorners);
       window.removeEventListener('resize', updateCorners);
     };
+  });
+
+  $effect(() => {
+    void appStore.quickEditOpen;
+    void appStore.showMobileBreak;
+    void appStore.saveToastVisible;
+    const raf = requestAnimationFrame(updateCorners);
+    return () => cancelAnimationFrame(raf);
   });
 
   const savedText = $derived.by(() => {
@@ -42,13 +57,13 @@
   const topBtnBottom = $derived(isMobile ? liftBottom : 14);
 </script>
 
-<div id="saveMark" class:show={appStore.saveToastVisible} style="bottom:{liftBottom}px">
+<div id="saveMark" class={{ show: appStore.saveToastVisible }} style="bottom:{liftBottom}px">
   {savedText}
 </div>
 
 <button
   id="topBtn"
-  class:show={showTop}
+  class={{ show: showTop }}
   style="bottom:{topBtnBottom}px"
   onclick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
   aria-label={appStore.tr('回到頂部')}

@@ -20,7 +20,7 @@
       <h2>{appStore.tr('TO 全日 9小時36分')}</h2>
       {#if appStore.toFullShortText}
         <div id="toFullShort" style="color:var(--warn-text);font-weight:700;margin-top:6px">
-          {appStore.toFullShortText}
+          {appStore.tr(appStore.toFullShortText)}
         </div>
       {/if}
       <div style="display:grid;gap:10px;margin-top:14px">

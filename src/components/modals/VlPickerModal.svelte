@@ -28,6 +28,14 @@
     if (!first) return 0;
     return (new Date(`${first.date}T12:00:00`).getDay() + 6) % 7;
   });
+  const vlDays = $derived(
+    appStore.rows.map((r) => ({
+      date: r.date,
+      d: parseInt(r.date.slice(8), 10),
+      inRange: !!(vlStart && vlEnd && r.date >= vlStart && r.date <= vlEnd),
+      isEdge: r.date === vlStart || r.date === vlEnd
+    }))
+  );
 
   function pickDate(date: string) {
     if (!vlStart || date < vlStart || date === vlStart) {
@@ -45,7 +53,19 @@
 </script>
 
 {#if appStore.vlPickerDate !== null}
-  <div id="vlOverlay" class="overlay-backdrop" role="dialog" aria-modal="true">
+  <div
+    id="vlOverlay"
+    class="overlay-backdrop"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) appStore.closeVlPicker();
+    }}
+    onkeydown={(e) => {
+      if (e.key === 'Escape') appStore.closeVlPicker();
+    }}
+  >
     <div class="tutorial-card">
       <h2>{appStore.tr('🏖 VL 年假')}</h2>
       <div class="sub" id="vlHint">
@@ -65,15 +85,12 @@
         {#each { length: leadSlots } as _, idx (`vl-lead-${idx}`)}
           <div></div>
         {/each}
-        {#each appStore.rows as r (r.date)}
-          {@const d = parseInt(r.date.slice(8), 10)}
-          {@const inRange = !!(vlStart && vlEnd && r.date >= vlStart && r.date <= vlEnd)}
-          {@const isEdge = r.date === vlStart || r.date === vlEnd}
+        {#each vlDays as item (item.date)}
           <button
             type="button"
-            onclick={() => pickDate(r.date)}
-            style="padding:10px 0;border-radius:12px;border:1px solid var(--line);font-weight:{isEdge ? 800 : 500};background:{isEdge ? 'var(--blue)' : inRange ? 'var(--bg1)' : 'var(--card)'};color:{isEdge ? '#fff' : 'var(--text)'}"
-          >{d}</button>
+            onclick={() => pickDate(item.date)}
+            style="padding:10px 0;border-radius:12px;border:1px solid var(--line);font-weight:{item.isEdge ? 800 : 500};background:{item.isEdge ? 'var(--blue)' : item.inRange ? 'var(--bg1)' : 'var(--card)'};color:{item.isEdge ? '#fff' : 'var(--text)'}"
+          >{item.d}</button>
         {/each}
       </div>
 
@@ -82,7 +99,7 @@
           {#each (['AM', 'PM', ''] as const) as part (part || 'full')}
             <button
               type="button"
-              class:active={vlStartPart === part}
+              class={{ active: vlStartPart === part }}
               onclick={() => (vlStartPart = part)}
             >{part || appStore.tr('全日')}</button>
           {/each}
@@ -92,7 +109,7 @@
           {#each (['AM', 'PM', ''] as const) as part (part || 'full')}
             <button
               type="button"
-              class:active={vlEndPart === part}
+              class={{ active: vlEndPart === part }}
               onclick={() => (vlEndPart = part)}
             >{part || appStore.tr('全日')}</button>
           {/each}

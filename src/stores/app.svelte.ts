@@ -334,11 +334,26 @@ export class AppStore {
   }
 
   destroy(): void {
-    if (this._saveTimer) clearTimeout(this._saveTimer);
-    if (this._settingsRetryTimer) clearTimeout(this._settingsRetryTimer);
-    if (this._prefsRetryTimer) clearTimeout(this._prefsRetryTimer);
-    if (this._saveToastTimer) clearTimeout(this._saveToastTimer);
-    if (this._rtTimer) clearTimeout(this._rtTimer);
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+    }
+    if (this._settingsRetryTimer) {
+      clearTimeout(this._settingsRetryTimer);
+      this._settingsRetryTimer = null;
+    }
+    if (this._prefsRetryTimer) {
+      clearTimeout(this._prefsRetryTimer);
+      this._prefsRetryTimer = null;
+    }
+    if (this._saveToastTimer) {
+      clearTimeout(this._saveToastTimer);
+      this._saveToastTimer = null;
+    }
+    if (this._rtTimer) {
+      clearTimeout(this._rtTimer);
+      this._rtTimer = null;
+    }
     if (this._pollInterval) clearInterval(this._pollInterval);
     if (this._saveMarkInterval) clearInterval(this._saveMarkInterval);
     if (this._setupTimer) clearInterval(this._setupTimer);
@@ -506,8 +521,12 @@ export class AppStore {
     this.lastSavedAt = now;
     this.nowTick = now;
     this.saveToastVisible = true;
-    if (this._saveToastTimer) clearTimeout(this._saveToastTimer);
+    if (this._saveToastTimer) {
+      clearTimeout(this._saveToastTimer);
+      this._saveToastTimer = null;
+    }
     this._saveToastTimer = setTimeout(() => {
+      this._saveToastTimer = null;
       this.saveToastVisible = false;
     }, 3000);
   }
@@ -530,7 +549,10 @@ export class AppStore {
     if (this.activeMonth && this.activeMonth !== ym && this.dirtyMonths[this.activeMonth] && this.currentUser) {
       const prevUid = this.currentUser.id;
       const prevYm = this.activeMonth;
-      if (this._saveTimer) clearTimeout(this._saveTimer);
+      if (this._saveTimer) {
+        clearTimeout(this._saveTimer);
+        this._saveTimer = null;
+      }
       await this.saveToCloud(prevYm);
       if (seq !== this._buildSeq) return;
       if (this.currentUser && this.currentUser.id !== prevUid) return;
@@ -600,9 +622,8 @@ export class AppStore {
     const copy: DayRow = { ...this.rows[idx] };
     const before = rowSig(copy);
     updater(copy);
-    if (rowSig(copy) !== before) {
-      copy.u = Date.now();
-    }
+    if (rowSig(copy) === before) return false;
+    copy.u = Date.now();
     this.rows[idx] = copy;
     this.commitMutation();
     return true;
@@ -640,8 +661,9 @@ export class AppStore {
 
   setTake(date: string, val: string): void {
     const trimmed = val.trim();
+    const v = parseFloat(trimmed);
     this.updateRow(date, (r) => {
-      r.take = trimmed === '' ? '' : String(Math.max(0, parseFloat(trimmed) || 0));
+      r.take = trimmed === '' || !isFinite(v) || v <= 0 ? '' : String(v);
     });
   }
 
@@ -720,7 +742,7 @@ export class AppStore {
     const tot = b.dead + b.live;
     if (tot < CFG.standardDay) {
       const sh = Math.round((CFG.standardDay - tot) * 60);
-      this.toFullShortText = this.tr(`餘額不足，欠 ${Math.floor(sh / 60)} 小時 ${sh % 60} 分`);
+      this.toFullShortText = `餘額不足，欠 ${Math.floor(sh / 60)} 小時 ${sh % 60} 分`;
     } else {
       this.toFullShortText = '';
     }
@@ -738,7 +760,7 @@ export class AppStore {
     const tot = Math.round((b.dead + b.live) * 100) / 100;
     if (tot < CFG.standardDay) {
       const sh = Math.round((CFG.standardDay - tot) * 60);
-      this.toFullShortText = this.tr(`餘額不足，欠 ${Math.floor(sh / 60)} 小時 ${sh % 60} 分`);
+      this.toFullShortText = `餘額不足，欠 ${Math.floor(sh / 60)} 小時 ${sh % 60} 分`;
       return;
     }
     let finalMode: DeductMode = mode;
@@ -1142,8 +1164,14 @@ export class AppStore {
         clearTimeout(this._saveTimer);
         this._saveTimer = null;
       }
-      if (this._settingsRetryTimer) clearTimeout(this._settingsRetryTimer);
-      if (this._prefsRetryTimer) clearTimeout(this._prefsRetryTimer);
+      if (this._settingsRetryTimer) {
+        clearTimeout(this._settingsRetryTimer);
+        this._settingsRetryTimer = null;
+      }
+      if (this._prefsRetryTimer) {
+        clearTimeout(this._prefsRetryTimer);
+        this._prefsRetryTimer = null;
+      }
       let ok = true;
       for (let round = 0; round < 5; round++) {
         if (!this.currentUser) break;
@@ -1202,7 +1230,7 @@ export class AppStore {
     this.currentUser = data.session ? data.session.user : null;
     if (this.currentUser) {
       const restored = this.restorePendingForUser(this.currentUser.id);
-      void this.loadFromCloud();
+      if (!(restored && this.dirtyMonths[this.activeMonth])) void this.loadFromCloud();
       void this.loadDeadFromCloud();
       void this.loadPrefsFromCloud();
       void this.loadPrevMonths();
@@ -1224,9 +1252,18 @@ export class AppStore {
       let stashedUnsynced = false;
 
       if (changed) {
-        if (this._saveTimer) clearTimeout(this._saveTimer);
-        if (this._settingsRetryTimer) clearTimeout(this._settingsRetryTimer);
-        if (this._prefsRetryTimer) clearTimeout(this._prefsRetryTimer);
+        if (this._saveTimer) {
+          clearTimeout(this._saveTimer);
+          this._saveTimer = null;
+        }
+        if (this._settingsRetryTimer) {
+          clearTimeout(this._settingsRetryTimer);
+          this._settingsRetryTimer = null;
+        }
+        if (this._prefsRetryTimer) {
+          clearTimeout(this._prefsRetryTimer);
+          this._prefsRetryTimer = null;
+        }
         this._prevSig = null;
         this._setSig = null;
         this._prefsSig = null;
@@ -1293,7 +1330,7 @@ export class AppStore {
       if (newUser && changed) {
         const restored = this.restorePendingForUser(newUser.id);
         setTimeout(() => {
-          void this.loadFromCloud();
+          if (!(restored && this.dirtyMonths[this.activeMonth])) void this.loadFromCloud();
           void this.loadDeadFromCloud();
           void this.loadPrefsFromCloud();
           void this.loadPrevMonths();
@@ -1576,8 +1613,12 @@ export class AppStore {
         if (err) {
           this.settingsDirty = true;
           lsSet('lsa_settings_dirty', '1');
-          if (this._settingsRetryTimer) clearTimeout(this._settingsRetryTimer);
+          if (this._settingsRetryTimer) {
+            clearTimeout(this._settingsRetryTimer);
+            this._settingsRetryTimer = null;
+          }
           this._settingsRetryTimer = setTimeout(() => {
+            this._settingsRetryTimer = null;
             if (this.currentUser?.id === uid && this.settingsDirty) void this.saveSettingsToCloud();
           }, 10000);
           this.syncStatus = `設定儲存失敗，10 秒後自動重試：${err.message || err}`;
@@ -1777,8 +1818,12 @@ export class AppStore {
         if (err) {
           this.prefsDirty = true;
           lsSet('lsa_prefs_dirty', '1');
-          if (this._prefsRetryTimer) clearTimeout(this._prefsRetryTimer);
+          if (this._prefsRetryTimer) {
+            clearTimeout(this._prefsRetryTimer);
+            this._prefsRetryTimer = null;
+          }
           this._prefsRetryTimer = setTimeout(() => {
+            this._prefsRetryTimer = null;
             if (this.currentUser?.id === uid && this.prefsDirty) void this.savePrefsToCloud();
           }, 10000);
           this.syncStatus = `設定儲存失敗，10 秒後自動重試：${err.message || err}`;
@@ -2036,6 +2081,10 @@ export class AppStore {
 
       const mergedCanon = canon([...merged, { date: '_meta', retain: mergedRetain }]);
       if (mergedCanon === canon([...this.rows, { date: '_meta', retain: this.retainHours }])) {
+        if (cRetainU > this.retainU) {
+          this.retainU = cRetainU;
+          this.persistCurrentBackup();
+        }
         if (mergedCanon !== canon(cloudRows) && !this.isLocalDirty) {
           void this.saveToCloud();
         } else if (!this.isLocalDirty) {
@@ -2066,9 +2115,15 @@ export class AppStore {
     }
     this._saveEditGen++;
     this.markMonthDirty(this.activeMonth);
-    if (this._saveTimer) clearTimeout(this._saveTimer);
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+    }
     this.syncStatus = '未儲存…';
-    this._saveTimer = setTimeout(() => void this.saveToCloud(), 800);
+    this._saveTimer = setTimeout(() => {
+      this._saveTimer = null;
+      void this.saveToCloud();
+    }, 800);
   }
 
   private async _performSaveToCloud(ym: string): Promise<boolean> {
@@ -2135,8 +2190,12 @@ export class AppStore {
 
     if (readErr) {
       this.markMonthDirty(ym);
-      if (this._saveTimer) clearTimeout(this._saveTimer);
+      if (this._saveTimer) {
+        clearTimeout(this._saveTimer);
+        this._saveTimer = null;
+      }
       this._saveTimer = setTimeout(() => {
+        this._saveTimer = null;
         if (this.currentUser?.id === uid) void this.saveToCloud(ym);
       }, 10000);
       this.syncStatus = `儲存失敗，10 秒後自動重試：${readErr.message || readErr}`;
@@ -2173,15 +2232,18 @@ export class AppStore {
         }
         this.persistCurrentBackup();
       }
-      if (isCurrent && this._saveEditGen === startGen && this._saveQueue.length === 0) {
+      const sameMonthQueued = this._saveQueue.some((item) => item.ym === ym);
+      if (isCurrent && this._saveEditGen === startGen && !sameMonthQueued) {
         this.clearMonthDirty(ym);
-        this.syncStatus = '已同步 ✓';
+        if (!this.anyMonthDirty && !this.settingsDirty && !this.prefsDirty && this._saveQueue.length === 0) {
+          this.syncStatus = '已同步 ✓';
+        }
       } else if (isCurrent && this._saveEditGen !== startGen) {
         this.markMonthDirty(ym);
         this.syncStatus = '未儲存…';
-      } else if (!isCurrent) {
+      } else if (!isCurrent && !sameMonthQueued) {
         this.clearMonthDirty(ym);
-        if (!this.dirtyMonths[this.activeMonth] && !this.settingsDirty && !this.prefsDirty) {
+        if (!this.anyMonthDirty && !this.settingsDirty && !this.prefsDirty && this._saveQueue.length === 0) {
           this.syncStatus = '已同步 ✓';
         }
       }
@@ -2214,8 +2276,12 @@ export class AppStore {
     }
 
     this.markMonthDirty(ym);
-    if (this._saveTimer) clearTimeout(this._saveTimer);
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+    }
     this._saveTimer = setTimeout(() => {
+      this._saveTimer = null;
       if (this.currentUser?.id === uid) void this.saveToCloud(ym);
     }, 10000);
     this.syncStatus = `儲存失敗，10 秒後自動重試：${error.message || error}`;
@@ -2257,14 +2323,17 @@ export class AppStore {
         this.persistCurrentBackup();
         lsSet('lsa_dead_hours', String(this.deadHours));
         lsSet('lsa_total_salary', String(this.totalSalary));
-        this.syncStatus = this.tr('已儲存到此裝置 ✓');
+        this.syncStatus = '已儲存到此裝置 ✓';
         this.markSaved();
       } catch {
         alert(this.tr('儲存失敗'));
       }
       return;
     }
-    if (this._saveTimer) clearTimeout(this._saveTimer);
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+    }
     let ok = true;
     if (this.isLocalDirty || this.anyMonthDirty) {
       if (this.isLocalDirty) ok = await this.saveToCloud();

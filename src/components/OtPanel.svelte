@@ -45,7 +45,7 @@
       <span>{appStore.tr('超時金 $')}</span>
       <b>${appStore.monthComputed.ot.otPay.toLocaleString()}</b>
     </div>
-    <div class="stat" class:over-limit={appStore.monthComputed.ot.overLimit} style="grid-column:1/-1">
+    <div class={['stat', { 'over-limit': appStore.monthComputed.ot.overLimit }]} style="grid-column:1/-1">
       <span>{appStore.tr('總餘額')} {appStore.monthComputed.ot.totalRemain} / {CFG.balanceLimit}</span>
     </div>
   </div>
@@ -68,6 +68,7 @@
           onchange={(e) => {
             deadPreview = null;
             appStore.onDeadChange(e.currentTarget.value);
+            e.currentTarget.value = String(appStore.deadHours);
           }}
           onblur={(e) => handleBlur(e, salEl)}
         />
@@ -85,7 +86,10 @@
           value={appStore.totalSalary}
           readonly={locked}
           title={locked ? appStore.tr('首次設定已填寫') : ''}
-          onchange={(e) => appStore.onSalaryChange(e.currentTarget.value)}
+          onchange={(e) => {
+            appStore.onSalaryChange(e.currentTarget.value);
+            e.currentTarget.value = String(appStore.totalSalary);
+          }}
           onblur={(e) => handleBlur(e, deadEl)}
         />
         {#if locked}
@@ -107,7 +111,10 @@
           min="0"
           step="0.5"
           value={appStore.retainHours}
-          onchange={(e) => appStore.onRetainChange(e.currentTarget.value)}
+          onchange={(e) => {
+            appStore.onRetainChange(e.currentTarget.value);
+            e.currentTarget.value = String(appStore.retainHours);
+          }}
         />
       </label>
     </div>

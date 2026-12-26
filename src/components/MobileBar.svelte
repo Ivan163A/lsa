@@ -2,7 +2,7 @@
   import { appStore } from '../stores/app.svelte';
 </script>
 
-<div id="mobileBar" class:show-break={appStore.showMobileBreak}>
+<div id="mobileBar" class={{ 'show-break': appStore.showMobileBreak }}>
   <div id="mobileStats">
     <button
       id="msPay"
@@ -34,7 +34,7 @@
     <button onclick={() => appStore.stepDay(1)}>›</button>
     <button
       id="mobileEditBtn"
-      class:open={appStore.quickEditOpen}
+      class={{ open: appStore.quickEditOpen }}
       onclick={() => appStore.toggleQuickEdit()}
       aria-label={appStore.tr('快捷編輯')}
     >

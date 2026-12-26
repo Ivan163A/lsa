@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { flushSync, onMount } from 'svelte';
   import { TABS } from '../lib/constants';
   import type { TabId } from '../lib/types';
   import { appStore } from '../stores/app.svelte';
@@ -127,10 +127,10 @@
         if (Math.abs(dy) > Math.abs(dx) * 0.95) {
           axis = 'y';
           sx = null;
-          resetActive(false);
           return;
         }
         axis = 'x';
+        clickFade = false;
         if (activeCardEl) {
           swipeLive = true;
           swipeSettling = false;
@@ -181,8 +181,10 @@
       sx = null;
       axis = null;
 
+      if (!wasX) return;
+
       const flick = Math.abs(dx) >= 22 && dt <= 240;
-      if (!wasX || (Math.abs(dx) < 48 && !flick) || Math.abs(dy) > Math.abs(dx) * 0.7) {
+      if ((Math.abs(dx) < 48 && !flick) || Math.abs(dy) > Math.abs(dx) * 0.7) {
         resetActive(true);
         return;
       }
@@ -222,8 +224,11 @@
       swipeBusy = true;
       swipeLive = true;
       swipeSettling = false;
-      exitingTab = curTab;
-      appStore.setTab(nextTab, false);
+      // Flush synchronously so both exitCardEl and new activeCardEl exist before measuring transforms (zero cloneNode)
+      flushSync(() => {
+        exitingTab = curTab;
+        appStore.setTab(nextTab, false);
+      });
 
       let finished = false;
       let enterNode: HTMLDivElement | undefined;
@@ -249,50 +254,47 @@
         curOp = 1;
       };
 
-      // Wait one microtask for Svelte 5 to mount exitingTab + new activeTab directly (zero cloneNode)
-      queueMicrotask(() => {
-        const ex = exitCardEl;
-        enterNode = activeCardEl;
+      const ex = exitCardEl;
+      enterNode = activeCardEl;
+      if (ex) {
+        ex.style.transformOrigin = pivotFor(prevRect);
+        ex.style.transition = 'none';
+        ex.style.transform = `translate3d(${startX.toFixed(1)}px,${startY.toFixed(1)}px,0) rotate(${startDeg.toFixed(2)}deg) scale(${startScale.toFixed(3)})`;
+        ex.style.opacity = startOp.toFixed(3);
+        void ex.offsetWidth;
+      }
+      if (enterNode) {
+        enterNode.style.transformOrigin = pivotFor(enterNode.getBoundingClientRect());
+        enterNode.style.transition = 'none';
+        enterNode.style.transform = `translate3d(${-dir * 38}%,12px,0) rotate(${-dir * 6}deg) scale(.95)`;
+        enterNode.style.opacity = '0';
+        void enterNode.offsetWidth;
+
+        onEnd = (ev: TransitionEvent) => {
+          if (ev.target === enterNode && ev.propertyName === 'transform') finish();
+        };
+        enterNode.addEventListener('transitionend', onEnd);
+      } else {
+        finish();
+        return;
+      }
+
+      requestAnimationFrame(() => {
         if (ex) {
-          ex.style.transformOrigin = pivotFor(prevRect);
-          ex.style.transition = 'none';
-          ex.style.transform = `translate3d(${startX.toFixed(1)}px,${startY.toFixed(1)}px,0) rotate(${startDeg.toFixed(2)}deg) scale(${startScale.toFixed(3)})`;
-          ex.style.opacity = startOp.toFixed(3);
-          void ex.offsetWidth;
+          ex.style.transition = 'transform .36s cubic-bezier(.22,.8,.32,1),opacity .3s ease';
+          ex.style.transform = `translate3d(${dir * 105}%,-14px,0) rotate(${dir * 11}deg) scale(.93)`;
+          ex.style.opacity = '0';
         }
         if (enterNode) {
-          enterNode.style.transformOrigin = pivotFor(enterNode.getBoundingClientRect());
-          enterNode.style.transition = 'none';
-          enterNode.style.transform = `translate3d(${-dir * 38}%,12px,0) rotate(${-dir * 6}deg) scale(.95)`;
-          enterNode.style.opacity = '0';
-          void enterNode.offsetWidth;
-
-          onEnd = (ev: TransitionEvent) => {
-            if (ev.target === enterNode && ev.propertyName === 'transform') finish();
-          };
-          enterNode.addEventListener('transitionend', onEnd);
-        } else {
-          finish();
-          return;
+          swipeSettling = true;
+          enterNode.style.transition =
+            'transform .4s cubic-bezier(.22,1.12,.36,1),opacity .28s ease,box-shadow .34s ease,outline-color .34s ease';
+          enterNode.style.transform = 'translate3d(0,0,0) rotate(0deg) scale(1)';
+          enterNode.style.opacity = '1';
         }
-
-        requestAnimationFrame(() => {
-          if (ex) {
-            ex.style.transition = 'transform .36s cubic-bezier(.22,.8,.32,1),opacity .3s ease';
-            ex.style.transform = `translate3d(${dir * 105}%,-14px,0) rotate(${dir * 11}deg) scale(.93)`;
-            ex.style.opacity = '0';
-          }
-          if (enterNode) {
-            swipeSettling = true;
-            enterNode.style.transition =
-              'transform .4s cubic-bezier(.22,1.12,.36,1),opacity .28s ease,box-shadow .34s ease,outline-color .34s ease';
-            enterNode.style.transform = 'translate3d(0,0,0) rotate(0deg) scale(1)';
-            enterNode.style.opacity = '1';
-          }
-        });
-
-        safetyTimer = setTimeout(finish, 480);
       });
+
+      safetyTimer = setTimeout(finish, 480);
     };
 
     document.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -317,7 +319,7 @@
       role="tab"
       aria-selected={appStore.activeTab === tab}
       data-tab={tab}
-      class:active={appStore.activeTab === tab}
+      class={{ active: appStore.activeTab === tab }}
       title={tab === 'settings' ? appStore.tr('帳戶／月份工具') : undefined}
       aria-label={tab === 'settings' ? appStore.tr('設定') : undefined}
       onclick={() => handleTabClick(tab)}
@@ -345,10 +347,15 @@
   {#if appStore.activeTab !== null}
     {#key appStore.activeTab}
       <div
-        class="deck-card"
-        class:tab-fade={clickFade && !swipeLive && !swipeBusy}
-        class:swipe-live={swipeLive}
-        class:swipe-settling={swipeSettling}
+        class={[
+          'deck-card',
+          {
+            'tab-fade': clickFade && !swipeLive && !swipeBusy,
+            'swipe-live': swipeLive,
+            'swipe-settling': swipeSettling
+          }
+        ]}
+        onanimationend={() => (clickFade = false)}
         bind:this={activeCardEl}
       >
         {#if appStore.activeTab === 'stats'}

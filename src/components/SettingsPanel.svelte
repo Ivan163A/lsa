@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { YM_RE } from '../lib/constants';
   import { supabase } from '../lib/supabase';
   import { appStore } from '../stores/app.svelte';
 
@@ -71,7 +72,11 @@
         type="month"
         id="month"
         value={appStore.activeMonth}
-        onchange={(e) => appStore.buildMonth(e.currentTarget.value)}
+        onchange={(e) => {
+          const val = e.currentTarget.value;
+          void appStore.buildMonth(val);
+          if (!YM_RE.test(val)) e.currentTarget.value = appStore.activeMonth;
+        }}
       />
     </label>
     <button onclick={() => appStore.buildMonth(appStore.activeMonth)} title={appStore.tr('重新載入')} aria-label={appStore.tr('重新載入')}>♻️</button>

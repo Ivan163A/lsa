@@ -73,7 +73,7 @@ self.addEventListener("fetch",e=>{
       if(!r.ok) throw new Error("HTTP "+r.status);
       if(!url.search){
         const copy=r.clone();
-        caches.open(CACHE).then(c=>c.put(e.request,copy));
+        caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{});
       }
       return r;
     }catch(_){

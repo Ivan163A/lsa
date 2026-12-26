@@ -13,6 +13,14 @@
     if (!first) return 0;
     return (new Date(`${first.r.date}T00:00:00`).getDay() + 6) % 7;
   });
+  const calendarDays = $derived(
+    appStore.monthComputed.days.map((o) => ({
+      o,
+      dayNum: parseInt(o.r.date.slice(8), 10),
+      isToday: o.r.date === appStore.todayStr,
+      isSelected: o.r.date === appStore.selectedDate
+    }))
+  );
 
   function cancelLP() {
     if (lpTimer) {
@@ -74,52 +82,46 @@
     <div></div>
   {/each}
 
-  {#each appStore.monthComputed.days as o (o.r.date)}
-    {@const dayNum = parseInt(o.r.date.slice(8), 10)}
-    {@const isToday = o.r.date === appStore.todayStr}
-    {@const isSelected = o.r.date === appStore.selectedDate}
+  {#each calendarDays as item (item.o.r.date)}
     <button
       type="button"
-      class="cal-cell"
-      class:today={isToday}
-      class:selected={isSelected}
-      class:warn={o.overLimit}
-      onpointerdown={(e) => onPointerDown(e, o.r.date)}
+      class={['cal-cell', { today: item.isToday, selected: item.isSelected, warn: item.o.overLimit }]}
+      onpointerdown={(e) => onPointerDown(e, item.o.r.date)}
       onpointerup={cancelLP}
       onpointercancel={cancelLP}
       onpointermove={onPointerMove}
-      onclick={(e) => onCellClick(e, o.r.date)}
-      oncontextmenu={(e) => onContextMenu(e, o.r.date)}
+      onclick={(e) => onCellClick(e, item.o.r.date)}
+      oncontextmenu={(e) => onContextMenu(e, item.o.r.date)}
     >
-      <div class="d">{dayNum}</div>
-      {#if isToday}
+      <div class="d">{item.dayNum}</div>
+      {#if item.isToday}
         <div class="today-tag">{appStore.tr('今日')}</div>
       {/if}
       <div class="lsa">
-        {#if o.lsa}
+        {#if item.o.lsa}
           <span class="plus">✓ 🍱</span>
-        {:else if o.startDT}
+        {:else if item.o.startDT}
           <span class="minus">✗</span>
         {:else}
           <span style="color:var(--off)">—</span>
         {/if}
       </div>
-      {#if o.r.type === 'MT'}
-        <div class="earn">✚ MT{o.r.part ? ` ${o.r.part}` : ''}</div>
-      {:else if o.r.type === 'VL'}
+      {#if item.o.r.type === 'MT'}
+        <div class="earn">✚ MT{item.o.r.part ? ` ${item.o.r.part}` : ''}</div>
+      {:else if item.o.r.type === 'VL'}
         <div class="earn">🏖 VL</div>
-      {:else if o.r.type === 'TO'}
-        <div class="earn">TO{o.r.part ? ` ${o.r.part}` : ''}</div>
-      {:else if o.r.type === 'CC'}
+      {:else if item.o.r.type === 'TO'}
+        <div class="earn">TO{item.o.r.part ? ` ${item.o.r.part}` : ''}</div>
+      {:else if item.o.r.type === 'CC'}
         <div class="earn">{appStore.tr('👶 育兒假')}</div>
       {/if}
-      {#if o.otH > 0}
-        <div class="earn plus">+{o.otH}</div>
+      {#if item.o.otH > 0}
+        <div class="earn plus">+{item.o.otH}</div>
       {/if}
-      {#if o.takeTotal > 0}
-        <div class="earn minus">-{o.takeTotal}</div>
+      {#if item.o.takeTotal > 0}
+        <div class="earn minus">-{item.o.takeTotal}</div>
       {/if}
-      <div class="cum">{appStore.tr(`累計 ${o.totalRemain}`)}</div>
+      <div class="cum">{appStore.tr(`累計 ${item.o.totalRemain}`)}</div>
     </button>
   {/each}
 </div>
